@@ -50,7 +50,7 @@ The worked numbers published in the four practical guides on **buildcalcs.io**. 
 - FAQ: below 40°F (4°C) the reaction almost stops and freezing water will damage the mix.
 
 
-## [Concrete mix ratios](https://buildcalcs.io/concrete/mix-ratio) — `/concrete/mix-ratio`
+## [Concrete Mix Calculator](https://buildcalcs.io/concrete/mix-ratio) — `/concrete/mix-ratio`
 
 - 1 : 2 : 3 → ~3,500–4,000 PSI → slabs, patios, walkways, general.
 - 1 : 2 : 4 → ~3,000 PSI → general purpose, shed bases.
@@ -62,6 +62,10 @@ The worked numbers published in the four practical guides on **buildcalcs.io**. 
 - Most small mixers take a half bag to a full 80 lb bag per batch; concrete starts setting in about 30 minutes.
 - FAQ: 1:2:3 for slabs at roughly 3,500–4,000 PSI; 1:3:3 for footings and non-structural fill.
 - FAQ: about 30 minutes before mixed concrete is unusable, less in hot weather.
+- FAQ: 1:2:4 is general-purpose at about 3,000 PSI — shed bases, light footings, non-structural slabs and steps.
+- FAQ: starting water per bag — 3 quarts for 80 lb, 2.5 for 60 lb, 1.5 for 40 lb; the bag's own instructions win.
+- FAQ: a 1:2:3 slab is 4 in for a walkway or patio and 5–6 in for a driveway; use 1:1.5:3 under heavier loads.
+- FAQ: one cubic yard of 1:2:3 contains 0.17 yd³ (about 4.5 ft³) of cement — about 4.5 bags of 94 lb Portland cement, a volumetric figure before wastage.
 
 
 ## Tool formulas — the three inline tools
@@ -87,5 +91,8 @@ Each guide embeds one small tool. Every number it prints comes from the tables a
 - Each material = volume × its parts ÷ total parts; 1:2:3 is 6 parts, so cement is 1/6, sand 2/6 and gravel 3/6.
 - 1 cu ft of 1:2:3 → 0.17 / 0.33 / 0.5 cu ft. 1 cu yd of 1:2:3 → 0.17 / 0.33 / 0.5 cu yd.
 - Part totals: 1:2:3 = 6, 1:2:4 = 7, 1:3:3 = 7, 1:1.5:3 = 5.5, 1:3:6 = 10.
-- Water is never converted to a volume: it stays "about 0.5 × the weight of the cement", because the page publishes no bulk density for cement.
+- The tool accepts either a volume or a slab size: US `volume ft³ = (L ft + L in ÷ 12) × (W ft + W in ÷ 12) × thickness(in) ÷ 12`; metric `volume m³ = L m × W m × thickness(mm) ÷ 1000`. The default slab is 10 × 10 ft at 4 in → 33.33 cu ft, or 3 × 3 m at 100 mm → 0.9 m³.
+- The cement column also prints 94 lb bags using 94 lb ≈ 1 ft³: 1 cu ft → 0.17 bag equivalent, 1 cu yd → 4.5. These are volume equivalents, not a rounded order count, and the column is left out in metric because a 94 lb bag is a US retail size.
+- US results are cubic feet and cubic yards; metric results are cubic metres, shown to three decimals because m³ figures are about 35 times smaller than ft³ ones.
+- Starting water is `0.5 × cement weight`. US: cement at 94 lb/ft³, water at 8.34 lb per US gallon → 1 cu ft of 1:2:3 is 0.94 gal and the default 10 × 10 ft slab at 4 in is 31.31 gal. Metric: cement at 1,505.7 kg/m³ and water at 1 kg/L → 1 m³ is 125.48 L and the default 3 × 3 m slab at 100 mm is 112.93 L. It is a unit conversion of the water/cement ratio, not a different mix design.
 

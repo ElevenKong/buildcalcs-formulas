@@ -8,7 +8,7 @@
  * cubic yards divide by 27, and dates are calendar days with no time of day.
  */
 
-import { CU_FT_PER_YD } from "./calculations.mjs";
+import { CUBIC_FT_TO_M3, CU_FT_PER_YD, FT_TO_M } from "./calculations.mjs";
 
 /* ------------------------------------------------------------------ */
 /* Yard coverage: one cubic yard spread at a given thickness            */
@@ -188,11 +188,47 @@ export const MIX_RATIOS = [
 /** Default ratio. */
 export const DEFAULT_MIX_RATIO = "1-2-3";
 
-/** Volume input units. */
-export const BATCH_VOLUME_UNITS = ["cu ft", "cu yd"];
+/** Volume input units: US ft³ / yd³, metric m³. */
+export const BATCH_VOLUME_UNITS = {
+  us: ["cu ft", "cu yd"],
+  metric: ["m3"],
+};
 
-/** Default volume, in cubic feet. */
+/** Display labels for the volume select. */
+export const BATCH_VOLUME_UNIT_LABELS = {
+  "cu ft": "ft³",
+  "cu yd": "yd³",
+  m3: "m³",
+};
+
+/** Which unit system a volume unit belongs to. */
+export const inputSystemOf = (unit) => (unit === "m3" ? "metric" : "us");
+
+/** Default volume, 1 ft³ or 1 m³, so the tool opens on 0.17 / 0.33 / 0.5. */
 export const DEFAULT_BATCH_VOLUME = 1;
+
+/** The two input modes offered by the page tool. */
+export const BATCH_INPUT_MODES = [
+  { key: "volume", label: "I know the volume" },
+  { key: "slab", label: "I have the slab size" },
+];
+
+/** Default slab per unit system: 10 ft × 10 ft at 4 in, 3 m × 3 m at 100 mm. */
+export const DEFAULT_SLAB_INPUTS = {
+  us: { length: 10, lengthIn: 0, width: 10, widthIn: 0, thick: 4 },
+  metric: { length: 3, lengthIn: 0, width: 3, widthIn: 0, thick: 100 },
+};
+
+/** Inches per foot, millimetres per metre, millimetres per inch. */
+export const IN_PER_FT = 12;
+export const MM_PER_M = 1000;
+export const IN_TO_MM = 25.4;
+
+/** 94 lb Portland cement ≈ 1 ft³ (≈1,506 kg/m³), water 0.5 by weight, 8.34 lb per US gallon. */
+export const CEMENT_LB_PER_CU_FT = 94;
+export const CEMENT_KG_PER_CU_M = 1505.7;
+export const WATER_CEMENT_RATIO = 0.5;
+export const WATER_LB_PER_GAL = 8.34;
 
 const MATERIALS = ["Cement", "Sand", "Gravel"];
 
@@ -202,32 +238,182 @@ export const formatVolume = (value) => {
   return fixed.replace(/\.?0+$/, "") || "0";
 };
 
+/**
+ * Cubic metres: at most three decimals. m³ figures are ~35 times smaller than
+ * ft³ ones, so two decimals would flatten 0.017 m³ to 0.02.
+ */
+export const formatCubicMetres = (value) => {
+  const fixed = value.toFixed(3);
+  return fixed.replace(/\.?0+$/, "") || "0";
+};
+
 /** Parts total as text: 6, or 5.5 for a 1 : 1.5 : 3 mix. */
 export const formatParts = (parts) => String(parts);
 
 /**
- * Material volumes for a given volume and ratio.
- * Water is deliberately not converted to a volume: it is specified as about
- * 0.5 of the cement weight, which needs a bulk density the page never states.
+ * Material volumes for a given volume and ratio, plus a cement bag equivalent
+ * (94 lb ≈ 1 ft³) and the starting water at 0.5 × cement weight.
+ * US units report ft³ / yd³, bags and gallons; metric units report m³ and litres,
+ * and leave the bag column out because a 94 lb bag is a US retail size.
  */
 export const runBatchTool = (volume, unit, ratioKey) => {
+  const system = inputSystemOf(unit);
+  const waterUnit = system === "metric" ? "litres" : "gallons";
   const ratio = MIX_RATIOS.find((item) => item.key === ratioKey) ?? MIX_RATIOS[0];
   const parsed = Number(volume);
   if (!Number.isFinite(parsed) || parsed <= 0) {
-    return { rows: [], totalParts: "", error: "Enter a volume greater than zero." };
+    return {
+      system,
+      rows: [],
+      totalParts: "",
+      water: "",
+      waterUnit,
+      error: "Enter a volume greater than zero.",
+    };
   }
   const total = ratio.parts[0] + ratio.parts[1] + ratio.parts[2];
-  const volumeCuFt = unit === "cu yd" ? parsed * CU_FT_PER_YD : parsed;
+  const volumeCuFt =
+    unit === "cu yd" ? parsed * CU_FT_PER_YD : unit === "m3" ? parsed / CUBIC_FT_TO_M3 : parsed;
+  const cementCuFt = (volumeCuFt * ratio.parts[0]) / total;
+  const water =
+    system === "metric"
+      ? cementCuFt * CUBIC_FT_TO_M3 * CEMENT_KG_PER_CU_M * WATER_CEMENT_RATIO
+      : (cementCuFt * CEMENT_LB_PER_CU_FT * WATER_CEMENT_RATIO) / WATER_LB_PER_GAL;
   return {
+    system,
     rows: MATERIALS.map((material, index) => {
       const cuFt = (volumeCuFt * ratio.parts[index]) / total;
+      if (system === "metric") {
+        return {
+          material,
+          cuFt: "",
+          cuYd: "",
+          cuM: formatCubicMetres(cuFt * CUBIC_FT_TO_M3),
+          bags: "",
+        };
+      }
       return {
         material,
         cuFt: formatVolume(cuFt),
         cuYd: formatVolume(cuFt / CU_FT_PER_YD),
+        cuM: "",
+        bags: index === 0 ? formatVolume(cuFt) : "—",
       };
     }),
     totalParts: formatParts(total),
+    water: formatVolume(water),
+    waterUnit,
     error: "",
+  };
+};
+
+/**
+ * Slab dimensions → volume → the same rows.
+ * US: (L ft + L in ÷ 12) × (W ft + W in ÷ 12) × thickness in ÷ 12.
+ * Metric: L m × W m × thickness mm ÷ 1000.
+ * Empty or non-numeric fields fall back to the defaults; negative values are
+ * treated as zero so a zero volume reports an error instead of NaN.
+ */
+export const runBatchToolFromSlab = (inputs, ratioKey, system = "us") => {
+  const defaults = DEFAULT_SLAB_INPUTS[system];
+  const read = (raw, fallback) => {
+    if (raw === undefined || raw === null || raw === "") {
+      return fallback;
+    }
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
+  };
+  const length = read(inputs.length, defaults.length);
+  const width = read(inputs.width, defaults.width);
+  const thick = read(inputs.thick, defaults.thick);
+  const volume =
+    system === "metric"
+      ? length * width * (thick / MM_PER_M)
+      : (length + read(inputs.lengthIn, defaults.lengthIn) / IN_PER_FT) *
+        (width + read(inputs.widthIn, defaults.widthIn) / IN_PER_FT) *
+        (thick / IN_PER_FT);
+  if (!Number.isFinite(volume) || volume <= 0) {
+    return {
+      system,
+      rows: [],
+      totalParts: "",
+      water: "",
+      waterUnit: system === "metric" ? "litres" : "gallons",
+      error: "Enter slab dimensions greater than zero.",
+    };
+  }
+  return runBatchTool(volume, system === "metric" ? "m3" : "cu ft", ratioKey);
+};
+
+/**
+ * Volume conversion between unit systems. A value still at the default (1)
+ * switches to the other system's tidy default; anything else is converted.
+ * The primary default unit is ft³ / m³, so a yd³ input is always converted.
+ */
+export const convertBatchVolume = (value, unit, to) => {
+  if (inputSystemOf(unit) === to) {
+    return Number(value);
+  }
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_BATCH_VOLUME;
+  }
+  if (parsed === DEFAULT_BATCH_VOLUME && (unit === "cu ft" || unit === "m3")) {
+    return DEFAULT_BATCH_VOLUME;
+  }
+  if (to === "metric") {
+    const cuFt = unit === "cu yd" ? parsed * CU_FT_PER_YD : parsed;
+    return Number((cuFt * CUBIC_FT_TO_M3).toFixed(3));
+  }
+  return Number((parsed / CUBIC_FT_TO_M3).toFixed(3));
+};
+
+/**
+ * Slab dimension conversion between unit systems. Unedited fields switch to the
+ * target system's tidy default; edited ones convert (ft + in → m, in → mm and
+ * back). Metres are split into whole feet plus the remaining inches.
+ */
+export const convertSlabInputs = (values, from, to) => {
+  if (from === to) {
+    return { ...values };
+  }
+  const fromDefaults = DEFAULT_SLAB_INPUTS[from];
+  const toDefaults = DEFAULT_SLAB_INPUTS[to];
+  const num = (raw) => {
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const pick = (raw, key, convert) =>
+    num(raw) === Number(fromDefaults[key]) ? toDefaults[key] : convert(num(raw));
+  if (from === "us") {
+    return {
+      length: pick(
+        num(values.length) + num(values.lengthIn) / IN_PER_FT,
+        "length",
+        (ft) => Number((ft * FT_TO_M).toFixed(2)),
+      ),
+      lengthIn: 0,
+      width: pick(
+        num(values.width) + num(values.widthIn) / IN_PER_FT,
+        "width",
+        (ft) => Number((ft * FT_TO_M).toFixed(2)),
+      ),
+      widthIn: 0,
+      thick: pick(values.thick, "thick", (inch) => Number((inch * IN_TO_MM).toFixed(1))),
+    };
+  }
+  const splitFeet = (feetValue) => {
+    const totalInch = feetValue * IN_PER_FT;
+    const feet = Math.floor(totalInch / IN_PER_FT);
+    return { feet, inch: Number((totalInch - feet * IN_PER_FT).toFixed(1)) };
+  };
+  const length = splitFeet(pick(values.length, "length", (m) => m / FT_TO_M));
+  const width = splitFeet(pick(values.width, "width", (m) => m / FT_TO_M));
+  return {
+    length: length.feet,
+    lengthIn: length.inch,
+    width: width.feet,
+    widthIn: width.inch,
+    thick: pick(values.thick, "thick", (mm) => Number((mm / IN_TO_MM).toFixed(1))),
   };
 };
