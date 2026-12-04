@@ -15,6 +15,7 @@ import {
   REBAR_WEIGHT,
   STICK_LENGTH_FT,
   calculateEstimate,
+  calculateTool,
   display,
 } from "../src/calculations.mjs";
 import {
@@ -681,5 +682,278 @@ describe("Volume rows follow the selected unit system", () => {
       metric.filter(([label]) => /kg bags/.test(label)).map(([label]) => label),
       ["20 kg bags", "25 kg bags"],
     );
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Tabbed tools: four cost pages and the bags-per-yard page            */
+/* ------------------------------------------------------------------ */
+
+/** Run a tabbed tool with the same shape of context the site builds. */
+const runTool = (tool, tab, values, options = {}) =>
+  calculateTool({
+    ...ctx(),
+    unitSystem: options.unitSystem ?? "us",
+    values,
+    priced: options.priced ?? false,
+    tool,
+    tab,
+    bagSize: options.bagSize,
+  });
+
+/** All result text, for the unit-system leak checks. */
+const allText = (rows) => rows.map(([label, value]) => `${label} ${value}`).join(" | ");
+
+const valueOfTool = (rows, label) =>
+  rows.find(([key]) => key === label)?.[1];
+
+describe("Tabbed tools: conversion direction", () => {
+  it("a volume goes to m³ (0.7646), a price per unit goes the other way", () => {
+    // 0.9 m³ = 1.177 yd³
+    closeTo(normalizeValue(0.9, "volume", "metric"), 1.1772, 3);
+    // 216 $/m³ ≈ 165.14 $/yd³
+    closeTo(normalizeValue(216, "volumeRate", "metric"), 165.14, 1);
+    // 25 $/ft becomes 82.02 $/m
+    assert.equal(convertValue(25, "lineRate", "us", "metric"), 82.021);
+  });
+});
+
+describe("/cost/concrete-cost-per-yard", () => {
+  it("from dimensions: 10 × 10 ft at 4 in, $165/yd³", () => {
+    const { rows } = runTool("cost-per-yard", "dimensions", {
+      length: 10,
+      width: 10,
+      thick: 4,
+      rate: 165,
+      shortLoad: 0,
+      delivery: 0,
+      pump: 0,
+    });
+    assert.equal(valueOfTool(rows, "Concrete volume"), "1.23 yd³");
+    assert.equal(valueOfTool(rows, "Material cost"), "$203.7");
+    assert.equal(valueOfTool(rows, "Total"), "$203.7");
+    assert.equal(valueOfTool(rows, "Cost per ft²"), "$2.04/ft²");
+  });
+
+  it("the three optional fees appear only when entered, and add up", () => {
+    const { rows } = runTool("cost-per-yard", "dimensions", {
+      length: 10,
+      width: 10,
+      thick: 4,
+      rate: 165,
+      shortLoad: 150,
+      delivery: 50,
+      pump: 400,
+    });
+    assert.equal(valueOfTool(rows, "Short-load fee"), "$150");
+    assert.equal(valueOfTool(rows, "Delivery fee"), "$50");
+    assert.equal(valueOfTool(rows, "Pump fee"), "$400");
+    assert.equal(valueOfTool(rows, "Total"), "$803.7");
+  });
+
+  it("from volume: 1.23 yd³ matches the dimension path, with no per-ft² row", () => {
+    const { rows } = runTool("cost-per-yard", "volume", {
+      volume: 1.23,
+      rate: 165,
+      shortLoad: 0,
+      delivery: 0,
+      pump: 0,
+    });
+    assert.equal(valueOfTool(rows, "Concrete volume"), "1.23 yd³");
+    assert.equal(valueOfTool(rows, "Material cost"), "$202.95");
+    assert.equal(valueOfTool(rows, "Cost per ft²"), undefined);
+  });
+
+  it("metric reports m³ and $/m² only", () => {
+    const { rows } = runTool(
+      "cost-per-yard",
+      "dimensions",
+      {
+        length: 9.84252,
+        width: 9.84252,
+        thick: 3.937008,
+        rate: 165.2,
+        shortLoad: 0,
+        delivery: 0,
+        pump: 0,
+      },
+      { unitSystem: "metric" },
+    );
+    assert.equal(valueOfTool(rows, "Concrete volume"), "0.9 m³");
+    assert.equal(valueOfTool(rows, "Cost per m²"), "$21.61/m²");
+    assert.ok(!/\b(ft|yd|lb|in)\b/.test(allText(rows)));
+  });
+});
+
+describe("/cost/concrete-price-calculator", () => {
+  it("area path: 10 × 10 ft at $2.04/ft²", () => {
+    const { rows } = runTool("price-calculator", "area", {
+      length: 10,
+      width: 10,
+      thick: 4,
+      waste: 5,
+      priceSqFt: 2.04,
+    });
+    assert.equal(valueOfTool(rows, "Concrete volume (net)"), "1.23 yd³");
+    assert.equal(valueOfTool(rows, "Concrete volume with 5% waste"), "1.3 yd³");
+    assert.equal(valueOfTool(rows, "Material cost"), "$204");
+    assert.equal(valueOfTool(rows, "Price per ft²"), "$2.04/ft²");
+    assert.equal(valueOfTool(rows, "Price per yd³"), "$157.37/yd³");
+  });
+
+  it("volume path: the same slab at $165/yd³", () => {
+    const { rows } = runTool("price-calculator", "volume", {
+      length: 10,
+      width: 10,
+      thick: 4,
+      waste: 5,
+      rate: 165,
+    });
+    assert.equal(valueOfTool(rows, "Material cost"), "$213.89");
+    assert.equal(valueOfTool(rows, "Price per yd³"), "$165/yd³");
+  });
+
+  it("metric area path prices per m²", () => {
+    const { rows } = runTool(
+      "price-calculator",
+      "area",
+      {
+        length: 9.84252,
+        width: 9.84252,
+        thick: 3.937008,
+        waste: 5,
+        priceSqFt: 2.0435,
+      },
+      { unitSystem: "metric" },
+    );
+    assert.equal(valueOfTool(rows, "Price per m²"), "$22/m²");
+    assert.ok(!/\b(ft|yd|lb|in)\b/.test(allText(rows)));
+  });
+});
+
+describe("/cost/concrete-price-per-square-foot", () => {
+  it("yard price → area price: $165/yd³ at 4 in covers 81 ft²", () => {
+    const { rows } = runTool("price-per-sq-ft", "rate", {
+      thick: 4,
+      rate: 165,
+      installed: 0,
+    });
+    assert.equal(valueOfTool(rows, "Coverage"), "81 ft²/yd³");
+    assert.equal(valueOfTool(rows, "Price per ft²"), "$2.04/ft²");
+    assert.equal(valueOfTool(rows, "Price per yd³"), "$165/yd³");
+    assert.equal(valueOfTool(rows, "Material, 10 × 10 ft"), "$203.7");
+    assert.equal(valueOfTool(rows, "Installed, 10 × 10 ft"), undefined);
+  });
+
+  it("area price → yard price: $2.04/ft² at 4 in is $165.24/yd³", () => {
+    const { rows } = runTool("price-per-sq-ft", "area", {
+      thick: 4,
+      priceSqFt: 2.04,
+      installed: 9,
+    });
+    assert.equal(valueOfTool(rows, "Price per yd³"), "$165.24/yd³");
+    assert.equal(valueOfTool(rows, "Installed, 10 × 10 ft"), "$900");
+    assert.equal(valueOfTool(rows, "Installed, 12 × 12 ft"), "$1,296");
+  });
+
+  it("metric reports m²/m³ coverage and 3 × 3 m examples", () => {
+    const { rows } = runTool(
+      "price-per-sq-ft",
+      "rate",
+      { thick: 3.937008, rate: 165.2, installed: 0 },
+      { unitSystem: "metric" },
+    );
+    assert.equal(valueOfTool(rows, "Coverage"), "10 m²/m³");
+    assert.equal(valueOfTool(rows, "Material, 3 × 3 m"), "$194.47");
+    assert.ok(!/\b(ft|yd|lb|in)\b/.test(allText(rows)));
+  });
+});
+
+describe("/cost/how-much-does-concrete-cost", () => {
+  it("walkway: 3 × 20 ft at 4 in, $9/ft², ±20% band", () => {
+    const { rows } = runTool("project-cost", "walkway", {
+      length: 3,
+      width: 20,
+      thick: 4,
+      installed: 9,
+    });
+    assert.equal(valueOfTool(rows, "Concrete volume"), "0.74 yd³");
+    assert.equal(valueOfTool(rows, "Installed cost"), "$540");
+    assert.equal(valueOfTool(rows, "Range (±20%)"), "$432 – $648");
+    assert.equal(valueOfTool(rows, "Concrete material (illustrative)"), "$122.22");
+  });
+
+  it("a strip footing is priced per linear foot, not per area", () => {
+    const { rows } = runTool("project-cost", "footing", {
+      length: 20,
+      trenchWidth: 24,
+      trenchDepth: 12,
+      installedLinear: 25,
+    });
+    assert.equal(valueOfTool(rows, "Concrete volume"), "1.48 yd³");
+    assert.equal(valueOfTool(rows, "Installed cost"), "$500");
+    assert.equal(valueOfTool(rows, "Installed per linear ft"), "$25/ft");
+  });
+
+  it("metric garage slab: 7.2 × 7.2 m at 100 mm, $86/m²", () => {
+    const { rows } = runTool(
+      "project-cost",
+      "slab",
+      { length: 23.622, width: 23.622, thick: 3.937008, installed: 7.99 },
+      { unitSystem: "metric" },
+    );
+    assert.equal(valueOfTool(rows, "Installed per m²"), "$86/m²");
+    assert.ok(!/\b(ft|yd|lb|in)\b/.test(allText(rows)));
+  });
+});
+
+describe("/concrete/how-many-bags-in-a-yard", () => {
+  it("80 lb bags: 10 × 10 ft at 4 in with 5% waste is 59 bags", () => {
+    const { rows } = runTool(
+      "bags-per-yard",
+      "dimensions",
+      { length: 10, width: 10, thick: 4, waste: 5, price: 7 },
+      { bagSize: "80", priced: true },
+    );
+    assert.equal(valueOfTool(rows, "80 lb bags"), "59 bags");
+    assert.equal(valueOfTool(rows, "Bags per yd³"), "45 bags");
+    assert.equal(valueOfTool(rows, "Bag material cost"), "$413");
+    assert.equal(valueOfTool(rows, "Ready-mix at illustrative rate"), "$213.89");
+  });
+
+  it("60 lb bags: the same volume needs 78 bags", () => {
+    const { rows } = runTool(
+      "bags-per-yard",
+      "volume",
+      { volume: 1.23, waste: 5, price: 0 },
+      { bagSize: "60" },
+    );
+    assert.equal(valueOfTool(rows, "60 lb bags"), "78 bags");
+    assert.equal(valueOfTool(rows, "Bags per yd³"), "60 bags");
+    assert.equal(valueOfTool(rows, "Bag material cost"), undefined);
+  });
+
+  it("metric 25 kg bags: 0.9 m³ needs 81 bags, 85 per m³", () => {
+    const { rows } = runTool(
+      "bags-per-yard",
+      "volume",
+      { volume: 1.1772, waste: 5, price: 10 },
+      { unitSystem: "metric", bagSize: "25", priced: true },
+    );
+    assert.equal(valueOfTool(rows, "Concrete volume (net)"), "0.9 m³");
+    assert.equal(valueOfTool(rows, "25 kg bags"), "81 bags");
+    assert.equal(valueOfTool(rows, "Bags per m³"), "85 bags");
+    assert.ok(!/\b(ft|yd|lb|in)\b/.test(allText(rows)));
+  });
+
+  it("metric 20 kg bags run several bags above 25 kg", () => {
+    const { rows } = runTool(
+      "bags-per-yard",
+      "volume",
+      { volume: 1.1772, waste: 5, price: 0 },
+      { unitSystem: "metric", bagSize: "20" },
+    );
+    assert.equal(valueOfTool(rows, "20 kg bags"), "101 bags");
+    assert.equal(valueOfTool(rows, "Bags per m³"), "107 bags");
   });
 });

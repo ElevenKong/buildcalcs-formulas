@@ -1,6 +1,6 @@
 {
   "links": [
-    { "file": "README.md", "slot": "default", "target": "calculators.md", "anchor": "Calculator formulas and assumptions", "note": "nine branches in plain text" },
+    { "file": "README.md", "slot": "default", "target": "calculators.md", "anchor": "Calculator formulas and assumptions", "note": "every branch, geometry and tabbed tools, in plain text" },
     { "file": "README.md", "slot": "default", "target": "bag-yields.md", "anchor": "Bag yields and counts", "note": "US and UK/AU yields, bags per cubic yard" },
     { "file": "README.md", "slot": "default", "target": "guides.md", "anchor": "Practical guide numbers", "note": "worked examples from the four guides" },
     { "file": "README.md", "slot": "default", "target": "SOURCES.md", "anchor": "Source registry", "note": "authoritative links with manual check dates" },

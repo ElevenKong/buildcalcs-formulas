@@ -1,8 +1,8 @@
 # Calculator formulas and assumptions
 
-Every calculator in the [buildcalcs.io calculator set](https://buildcalcs.io/concrete) uses one of the nine branches below. The formulas are written here as plain text so they can be read and checked without rendering software. The live pages on buildcalcs.io are the source of truth for displayed results; this file is the reference copy.
+Every calculator in the [buildcalcs.io calculator set](https://buildcalcs.io/concrete) uses one of the branches below. The formulas are written here as plain text so they can be read and checked without rendering software. The live pages on buildcalcs.io are the source of truth for displayed results; this file is the reference copy.
 
-All nine entries were first published `2026-11-20`, last updated `2026-11-24`, and have no named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
+The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`. Last updated `2026-12-04`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
 
 Shared unit facts used by every branch:
 
@@ -11,6 +11,8 @@ Shared unit facts used by every branch:
 - `1 in = 25.4 mm (one inch is exactly 25.4 millimetres).`
 
 Source ids below refer to [SOURCES.md](SOURCES.md).
+
+The last five entries are the tabbed tools: they share the `calculateTool()` entry point and run the same unit conventions, but each page offers two to five tabs (for example "from dimensions" versus "from volume") instead of one fixed form.
 
 ## Concrete calculator — `/`
 
@@ -231,3 +233,134 @@ Limitations:
 
 Sources: `crsi-rebar`, `aci-practice`, `nist-sp811`
 
+
+## [Concrete cost per yard](https://buildcalcs.io/cost/concrete-cost-per-yard) — `/cost/concrete-cost-per-yard`
+
+Tabs: `from dimensions` / `from volume`.
+
+Formulas:
+
+- **Material cost from dimensions**: `C(mat) = L(ft) × W(ft) × T(in) / (12 × 27) × r(per yd)`
+- **Total with plant fees**: `C(tot) = C(mat) + F(short load) + F(delivery) + F(pump)`
+- **Cost per square foot of the same pour**: `C(per ft²) = C(tot) / (L(ft) × W(ft))`
+
+Assumptions:
+
+- The rate is entered by the user in the unit the form is showing: $/yd³ under US units, $/m³ under metric units. Switching units converts the rate, it does not re-price the pour.
+- Ordering volume is net geometry; this calculator has no waste field, so an allowance has to be added to the volume before pricing it.
+- Short-load, delivery and pump fees are each added only when a value above zero is entered. Waiting time, Saturday slots and fuel surcharges are folded into the plant's rate, not modelled separately.
+- 1 cubic yard = 27 cubic feet; 1 cubic metre = 1.30795 cubic yards.
+
+Limitations:
+
+- An estimate, not a quote. The published bands on the page are comparison ranges, not rates measured on the site.
+- The default rate ($165/yd³, $216/m³) is an illustrative midpoint; replace it with a local quote.
+- Excludes placing labour, base and forms, reinforcement, taxes and overage on concrete returned unused.
+
+Sources: `rsmeans-cost`, `nist-sp811`, `prices-illustrative`
+
+
+## [Concrete price calculator](https://buildcalcs.io/cost/concrete-price-calculator) — `/cost/concrete-price-calculator`
+
+Tabs: `price per sq ft` / `price per cubic yard`.
+
+Formulas:
+
+- **Volume and ordering volume**: `V(ft³) = L(ft) × W(ft) × T(in) / 12; V(order) = V(ft³) × (1 + w)`
+- **Material cost, area path**: `C(area) = L(ft) × W(ft) × p(per ft²)`
+- **Material cost, volume path**: `C(volume) = V(order) / 27 × r(per yd)`
+
+Assumptions:
+
+- Labour, base and forms, reinforcement, plant fees and taxes are excluded; the result is the concrete line only.
+- Waste is applied to the ordering volume before the volume-path total, at the percentage entered (default 5%). Set it to 0 to price the net geometry.
+- A per-square-foot rate is usually rounded by whoever quoted it, so $2.04/sq ft and $165/yd³ at 4 in agree to within a few tenths of a percent rather than exactly.
+- Under metric units the price fields are $/m² and $/m³ and coverage is reported in m²; the US form never mixes the two systems, and neither does the metric form.
+
+Limitations:
+
+- Material only. An installed bid measures a different half of the job.
+- Default rates are illustrative published bands, not rates measured on the site.
+- Irregular or multi-depth pours must be priced as separate rectangles and added.
+
+Sources: `nist-sp811`, `rsmeans-cost`, `quikrete-concrete-mix`, `prices-illustrative`
+
+
+## [Concrete price per square foot](https://buildcalcs.io/cost/concrete-price-per-square-foot) — `/cost/concrete-price-per-square-foot`
+
+Tabs: `from a per-yard rate` / `from a per-sq-ft price`.
+
+Formulas:
+
+- **Coverage of one cubic yard**: `A(ft² per yd³) = 27 / T(ft); T(ft) = T(in) / 12`
+- **Price per square foot from a yard rate**: `p(per ft²) = r(per yd) / A(ft² per yd³)`
+- **Back to a yard rate, and a size total**: `r(per yd) = p(per ft²) × A(ft² per yd³); C = A(size) × p(per ft²)`
+
+Assumptions:
+
+- Uniform thickness across the slab; coverage is pure geometry and includes no waste allowance.
+- The three reference sizes are 10 × 10, 12 × 12 and 20 × 20 ft under US units, and 3 × 3, 3.6 × 3.6 and 6 × 6 m under metric units. The metric form never shows a size in feet.
+- Installed pricing is optional; when it is zero the installed rows are not printed, so a material-only comparison is never padded with a guessed labour rate.
+- Coverage at 4 in is 81 sq ft/yd³, 65 at 5 in, 54 at 6 in and 40.5 at 8 in.
+
+Limitations:
+
+- Material prices only unless an installed rate is entered; the page's installed bands are collected market ranges.
+- Thickness drives the conversion more than anything else, and the converter cannot judge whether the thickness entered is the right design depth.
+- Finishes, reinforcement, pumping, demolition, permits and sales tax sit outside both prices.
+
+Sources: `nist-sp811`, `rsmeans-cost`, `prices-illustrative`
+
+
+## [How much does concrete cost](https://buildcalcs.io/cost/how-much-does-concrete-cost) — `/cost/how-much-does-concrete-cost`
+
+Tabs: `walkway` / `patio` / `driveway` / `garage slab` / `footing`.
+
+Formulas:
+
+- **Area-priced project**: `C(installed) = L(ft) × W(ft) × r(per ft²); range = C(installed) × (1 ± 0.20)`
+- **Footing, priced per linear foot**: `C(installed) = L(ft) × r(per linear ft); V(ft³) = L(ft) × w(in) × d(in) / 144`
+- **Illustrative material share**: `C(mat) = V(ft³) / 27 × 165`
+
+Assumptions:
+
+- The installed rate is entered by the user and covers material, base, forms, placing and a standard finish; the tool does not itemise those components.
+- The range is ±20% around the entered rate: a budgeting band, not a confidence interval derived from data.
+- The concrete line uses the site's illustrative ready-mix rate ($165/yd³, $216/m³ in metric) to show the material share, never to price the job.
+- Footing volume uses trench width and pour depth as entered; belling, stepping and over-excavation are not modelled.
+- Under metric units every dimension, rate and result is metric: no ft, yd³ or lb appears in the form or the output.
+
+Limitations:
+
+- A budgeting band, not a bid. Regional labour alone moves an installed price by about 30% either way.
+- Excludes demolition, grading, permits, pumping, decorative finishes, reinforcement and sales tax unless they are inside the rate entered.
+- Project bands on the page are collected published ranges, not rates measured on the site.
+
+Sources: `rsmeans-cost`, `nist-sp811`, `prices-illustrative`
+
+
+## [How many bags of concrete in a yard](https://buildcalcs.io/concrete/how-many-bags-in-a-yard) — `/concrete/how-many-bags-in-a-yard`
+
+Tabs: `from dimensions` / `from volume`. Bag size select: 40 / 50 / 60 / 80 / 90 lb in US units, 20 / 25 kg in metric.
+
+Formulas:
+
+- **Bags for a pour**: `B = ceil(V(ft³) × (1 + w) / y)`
+- **Bags per cubic yard and per cubic metre**: `B(per yd³) = round(27 / y); B(per m³) = round(1 / y in m³)`
+- **Bag cost against ready-mix**: `C(bags) = B × p(bag); C(ready-mix) = V(ft³) × (1 + w) / 27 × 165 (illustrative)`
+
+Assumptions:
+
+- Yields are the manufacturer's published figures at the recommended water content: 0.30 / 0.375 / 0.45 / 0.60 / 0.675 cu ft for 40 / 50 / 60 / 80 / 90 lb bags, and 0.00936 / 0.0117 m³ for 20 / 25 kg bags.
+- The bag-size list follows the unit system: US units offer 40–90 lb, metric offers 20 and 25 kg. The two lists are never shown together.
+- Waste is applied to the volume before the bag count (default 5%).
+- Bags per cubic yard is the rounded 27 ÷ yield, the number the page chart prints; the pour count itself is always rounded up.
+- The ready-mix comparison uses the site's illustrative $165/yd³ rate and only appears when a bag price is entered.
+
+Limitations:
+
+- An ordering estimate, not a mix design or a strength specification. Yields change with brand, product, age and moisture.
+- The bag price and ready-mix comparison are illustrative; neither includes delivery, short-load fees or tax.
+- Bag counts assume one continuous pour; hand-mixing adds labour time the count cannot reflect.
+
+Sources: `quikrete-concrete-mix`, `quikrete-fast-setting`, `nist-sp811`, `prices-illustrative`

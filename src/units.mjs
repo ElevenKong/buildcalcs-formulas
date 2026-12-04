@@ -5,8 +5,9 @@
  *
  * Conversion direction:
  * - length / linear: imperial defaults ft / in, metric display m / mm
- * - volumeRate / areaRate: imperial $/yd³ and $/ft², metric $/m³ and $/m²
- *   (a price per unit goes the other way, hence factors greater than one)
+ * - volume: a quantity, so 1 yd³ becomes 0.7646 m³ (a factor below one)
+ * - volumeRate / areaRate / lineRate: prices per unit, so they go the other way
+ *   (1 m³ holds 1.30795 yd³, 1 m holds 3.2808 ft, hence factors above one)
  * - percent / count / price: unit-system independent
  */
 
@@ -15,6 +16,10 @@ const FT_TO_M = 0.3048;
 const IN_TO_MM = 25.4;
 const M3_TO_YD3 = 1.30795061931439;
 const M2_TO_FT2 = 10.7639104167097;
+/** 1 yd³ = 0.764554858 m³ — the quantity direction, opposite to the price direction */
+const YD3_TO_M3 = 1 / M3_TO_YD3;
+/** 1 m = 3.280839895 ft, for a price per linear foot */
+const M_TO_FT = 1 / FT_TO_M;
 
 /** Imperial base value → metric display value; 1 means the value does not change */
 const METRIC_FACTOR = {
@@ -23,8 +28,10 @@ const METRIC_FACTOR = {
   percent: 1,
   count: 1,
   price: 1,
+  volume: YD3_TO_M3,
   volumeRate: M3_TO_YD3,
   areaRate: M2_TO_FT2,
+  lineRate: M_TO_FT,
 };
 
 /** Display suffixes, shared by form labels and accessibility text */
@@ -35,8 +42,10 @@ const UNIT_SUFFIX = {
     percent: "%",
     count: "",
     price: "$",
+    volume: "yd³",
     volumeRate: "$/yd³",
     areaRate: "$/ft²",
+    lineRate: "$/ft",
   },
   metric: {
     length: "m",
@@ -44,8 +53,10 @@ const UNIT_SUFFIX = {
     percent: "%",
     count: "",
     price: "$",
+    volume: "m³",
     volumeRate: "$/m³",
     areaRate: "$/m²",
+    lineRate: "$/m",
   },
 };
 
@@ -75,6 +86,15 @@ export const FIELD_SPECS = {
   spacing: { label: "Bar spacing", kind: "linear" },
   price: { label: "Unit price (optional)", kind: "price", optional: true, nonnegative: true },
   material: { label: "Ready-mix rate", kind: "volumeRate", nonnegative: true },
+  volume: { label: "Volume", kind: "volume", nonnegative: true },
+  rate: { label: "Price per yd³", kind: "volumeRate", nonnegative: true },
+  priceSqFt: { label: "Price per ft²", kind: "areaRate", nonnegative: true },
+  installed: { label: "Installed price per ft²", kind: "areaRate", nonnegative: true },
+  installedLinear: { label: "Installed price per linear ft", kind: "lineRate", nonnegative: true },
+  shortLoad: { label: "Short-load fee", kind: "price", optional: true, nonnegative: true },
+  pump: { label: "Pump fee", kind: "price", optional: true, nonnegative: true },
+  trenchWidth: { label: "Trench width", kind: "linear" },
+  trenchDepth: { label: "Trench depth", kind: "linear" },
   labor: { label: "Labor rate", kind: "areaRate", nonnegative: true },
   base: { label: "Base & forms", kind: "areaRate", optional: true, nonnegative: true },
   delivery: { label: "Delivery fee", kind: "price", optional: true, nonnegative: true },

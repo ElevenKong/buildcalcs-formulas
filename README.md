@@ -32,7 +32,7 @@ A 10 × 10 ft slab at 4 in thick returns **1.23 cubic yards** and **56 bags of 8
 ## What is in here
 
 <!-- BUILDCALCS_LINKS:START -->
-- [Calculator formulas and assumptions](calculators.md) — nine branches in plain text
+- [Calculator formulas and assumptions](calculators.md) — every branch, geometry and tabbed tools, in plain text
 - [Bag yields and counts](bag-yields.md) — US and UK/AU yields, bags per cubic yard
 - [Practical guide numbers](guides.md) — worked examples from the four guides
 - [Source registry](SOURCES.md) — authoritative links with manual check dates
