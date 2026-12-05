@@ -2,7 +2,7 @@
 
 Every calculator in the [buildcalcs.io calculator set](https://buildcalcs.io/concrete) uses one of the branches below. The formulas are written here as plain text so they can be read and checked without rendering software. The live pages on buildcalcs.io are the source of truth for displayed results; this file is the reference copy.
 
-The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`. Last updated `2026-12-04`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
+The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`. Last updated `2026-12-05`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
 
 Shared unit facts used by every branch:
 
@@ -257,7 +257,7 @@ Limitations:
 - The default rate ($165/yd³, $216/m³) is an illustrative midpoint; replace it with a local quote.
 - Excludes placing labour, base and forms, reinforcement, taxes and overage on concrete returned unused.
 
-Sources: `rsmeans-cost`, `nist-sp811`, `prices-illustrative`
+Sources: `rsmeans-cost`, `nist-sp811`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
 
 
 ## [Concrete price calculator](https://buildcalcs.io/cost/concrete-price-calculator) — `/cost/concrete-price-calculator`
@@ -283,7 +283,7 @@ Limitations:
 - Default rates are illustrative published bands, not rates measured on the site.
 - Irregular or multi-depth pours must be priced as separate rectangles and added.
 
-Sources: `nist-sp811`, `rsmeans-cost`, `quikrete-concrete-mix`, `prices-illustrative`
+Sources: `nist-sp811`, `rsmeans-cost`, `quikrete-concrete-mix`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
 
 
 ## [Concrete price per square foot](https://buildcalcs.io/cost/concrete-price-per-square-foot) — `/cost/concrete-price-per-square-foot`
@@ -309,7 +309,7 @@ Limitations:
 - Thickness drives the conversion more than anything else, and the converter cannot judge whether the thickness entered is the right design depth.
 - Finishes, reinforcement, pumping, demolition, permits and sales tax sit outside both prices.
 
-Sources: `nist-sp811`, `rsmeans-cost`, `prices-illustrative`
+Sources: `nist-sp811`, `rsmeans-cost`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
 
 
 ## [How much does concrete cost](https://buildcalcs.io/cost/how-much-does-concrete-cost) — `/cost/how-much-does-concrete-cost`
@@ -336,7 +336,7 @@ Limitations:
 - Excludes demolition, grading, permits, pumping, decorative finishes, reinforcement and sales tax unless they are inside the rate entered.
 - Project bands on the page are collected published ranges, not rates measured on the site.
 
-Sources: `rsmeans-cost`, `nist-sp811`, `prices-illustrative`
+Sources: `rsmeans-cost`, `nist-sp811`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
 
 
 ## [How many bags of concrete in a yard](https://buildcalcs.io/concrete/how-many-bags-in-a-yard) — `/concrete/how-many-bags-in-a-yard`
@@ -363,4 +363,4 @@ Limitations:
 - The bag price and ready-mix comparison are illustrative; neither includes delivery, short-load fees or tax.
 - Bag counts assume one continuous pour; hand-mixing adds labour time the count cannot reflect.
 
-Sources: `quikrete-concrete-mix`, `quikrete-fast-setting`, `nist-sp811`, `prices-illustrative`
+Sources: `quikrete-concrete-mix`, `quikrete-fast-setting`, `nist-sp811`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
