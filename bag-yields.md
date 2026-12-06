@@ -4,15 +4,15 @@ Reference data used by the [concrete quantity calculators](https://buildcalcs.io
 
 ## US retail bag sizes
 
-| Bag size | Volume per bag | Bags per cubic yard |
-| --- | --- | --- |
-| 40 lb | 0.30 cu ft | 90 |
-| 50 lb | 0.375 cu ft | 72 |
-| 60 lb | 0.45 cu ft | 60 |
-| 80 lb | 0.60 cu ft | 45 |
-| 90 lb | 0.675 cu ft | 40 |
+| Bag size | Volume per bag | Covers at 4 in | Bags per cubic yard |
+| --- | --- | --- | --- |
+| 40 lb | 0.30 cu ft | 0.9 sq ft | 90 |
+| 50 lb | 0.375 cu ft | 1.13 sq ft | 72 |
+| 60 lb | 0.45 cu ft | 1.35 sq ft | 60 |
+| 80 lb | 0.60 cu ft | 1.8 sq ft | 45 |
+| 90 lb | 0.675 cu ft | 2.03 sq ft | 40 |
 
-Every lb figure in that table is the yield printed on the Quikrete Concrete Mix (No. 1101) data sheet for that bag size, at the recommended water content — not a weight-to-volume rule applied to any bag. The 90 lb bag is a regional size. Fast-Setting concrete is a different product, counted at its own published 0.375 cu ft for a 50 lb bag and 0.60 cu ft for an 80 lb bag.
+Every lb figure in that table is the yield printed on the Quikrete Concrete Mix (No. 1101) data sheet for that bag size, at the recommended water content — not a weight-to-volume rule applied to any bag. The 90 lb bag is a regional size. Fast-Setting concrete is a different product, counted at its own published 0.375 cu ft for a 50 lb bag and 0.60 cu ft for an 80 lb bag. The coverage column is each yield divided by 0.333 ft, the depth of a 4 in pour — a conversion of the yield, not a separately printed figure.
 
 The count is `ceil(total cubic feet / yield)`, rounded up once after the whole pour is totaled — not once per section of an L-shaped slab.
 

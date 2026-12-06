@@ -25,6 +25,8 @@ The worked numbers published in the four practical guides on **buildcalcs.io**. 
 
 ## [What a cubic yard covers](https://buildcalcs.io/concrete/how-much-is-a-yard-of-concrete) — `/concrete/how-much-is-a-yard-of-concrete`
 
+- In 2026, delivered ready-mix for a standard residential mix runs about $125–$180 per cubic yard, and most buyers pay $140–$170.
+- Delivered band by mix strength: 2,500 PSI $125–$150; 3,500 PSI $140–$170; 4,000 PSI $150–$180. The 4,500 PSI band and the five-row table are on the cost per yard page.
 - A cubic yard is 27 cubic feet of concrete weighing about 4,000 lb.
 - A 4,000 PSI mix for a driveway costs more per yard than a 2,500 PSI mix for a shed base.
 - One cubic yard covers 81 sq ft at 4 in thick, 108 sq ft at 3 in, 54 sq ft at 6 in. Coverage = 27 ÷ thickness in feet.
@@ -33,8 +35,9 @@ The worked numbers published in the four practical guides on **buildcalcs.io**. 
 - A yard at $165 covers 81 sq ft at 4 in, which is about $2.04 per sq ft of material.
 - Slab costs at an example $165/yd: 10 × 10 ft → 1.23 yd³ / $203; 12 × 12 ft → 1.78 / $294; 20 × 20 ft → 4.94 / $815; 24 × 24 ft → 7.11 / $1,173.
 - Bags cost roughly two to three times more per cubic yard than ready-mix; a full yard is 45 bags of 80 lb.
-- Waiting time after the first 5–10 minutes on site can appear on the invoice.
+- Six invoice add-ons: short load, delivery beyond the radius, waiting time, weekend slots, pump truck, overage. The first 5–10 minutes of unloading are inside the rate.
 - FAQ: 10 × 10 slab needs 1.23 cubic yards at 4 in, 1.85 at 6 in; order the next quarter-yard up.
+- FAQ: how much is a yard in 2026 — $125–$180 delivered, most buyers $140–$170; the plant's price for the address is the only figure that applies.
 
 
 ## [Concrete cure time by day](https://buildcalcs.io/concrete/how-long-does-concrete-take-to-cure) — `/concrete/how-long-does-concrete-take-to-cure`
@@ -46,11 +49,13 @@ The worked numbers published in the four practical guides on **buildcalcs.io**. 
 - Seven days is the usual threshold for a car, and 28 days for anything heavy. A 4-inch patio slab is not a driveway at any age.
 - 50–70°F (10–21°C): normal timeline. Above 85°F (29°C): sets faster but cracks more. 40–50°F (4–10°C): roughly doubles the wait for each stage. Below 40°F (4°C): reaction nearly stops.
 - Cover or mist during the first 24 hours. Water curing for 7 days is the standard every method is measured against.
+- A 6 in slab follows the same 28-day curve as a 4 in slab; stay toward the upper end of the 24–48 hour walking window and expect the surface to stay green a day longer in cool weather. This is the same timeline read conservatively for thickness, not a separately measured number.
+- A footing or post hole is stripped in 24 to 48 hours because the form holds the shape, not the load; the concrete inside is still on the 28-day curve.
 - FAQ: walk in 24 to 48 hours; drive at about 7 days for a car; full strength 28 days. A driveway pour should be 5 to 6 inches thick.
 - FAQ: below 40°F (4°C) the reaction almost stops and freezing water will damage the mix.
 
 
-## [Concrete Mix Calculator](https://buildcalcs.io/concrete/mix-ratio) — `/concrete/mix-ratio`
+## [Concrete Mix Ratio Calculator](https://buildcalcs.io/concrete/mix-ratio) — `/concrete/mix-ratio`
 
 - 1 : 2 : 3 → ~3,500–4,000 PSI → slabs, patios, walkways, general.
 - 1 : 2 : 4 → ~3,000 PSI → general purpose, shed bases.
