@@ -2,7 +2,7 @@
 
 Every calculator in the [buildcalcs.io calculator set](https://buildcalcs.io/concrete) uses one of the branches below. The formulas are written here as plain text so they can be read and checked without rendering software. The live pages on buildcalcs.io are the source of truth for displayed results; this file is the reference copy.
 
-The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`. Last updated `2026-12-05`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
+The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`; the five unit converters were added `2026-12-12`. Last updated `2026-12-12`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
 
 Shared unit facts used by every branch:
 
@@ -12,7 +12,7 @@ Shared unit facts used by every branch:
 
 Source ids below refer to [SOURCES.md](SOURCES.md).
 
-The last five entries are the tabbed tools: they share the `calculateTool()` entry point and run the same unit conventions, but each page offers two to five tabs (for example "from dimensions" versus "from volume") instead of one fixed form.
+The tabbed entries share the `calculateTool()` entry point and run the same unit conventions, but each page offers two to five tabs (for example "from dimensions" versus "from volume") instead of one fixed form. The final five entries are the construction unit converters: they take the unit of the number in a dropdown on each field rather than a global ft · in / m · mm switch, and every result is printed in cubic yards, cubic feet and cubic metres together.
 
 ## Concrete calculator — `/`
 
@@ -364,3 +364,142 @@ Limitations:
 - Bag counts assume one continuous pour; hand-mixing adds labour time the count cannot reflect.
 
 Sources: `quikrete-concrete-mix`, `quikrete-fast-setting`, `nist-sp811`, `nj-monmouth-2025-bid`, `maui-2025-price-list`, `concrete-network-prices`
+
+
+## [Cubic feet to cubic yards](https://buildcalcs.io/conversions/cubic-feet-cubic-yards) — `/conversions/cubic-feet-cubic-yards`
+
+Tabs: `cubic feet → cubic yards` / `cubic yards → cubic feet`. The volume field carries its own unit select (ft³ / in³ / yd³ / m³), and an optional "by dimensions" group builds the volume from length, width and depth.
+
+Formulas:
+
+- **Cubic feet to cubic yards**: `V(yd³) = V(ft³) / 27`
+- **Cubic yards to cubic feet**: `V(ft³) = 27 × V(yd³)`
+- **By dimensions, with waste**: `V(ft³) = L(ft) × W(ft) × D(in) / 12 × (1 + w)`
+- **Quarter-yard rounding**: `V(order) = ceil(4 × V(yd³)) / 4`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet exactly, and 1 cubic foot = 1,728 cubic inches exactly.
+- 1 cubic yard = 0.764554858 cubic metres (1 ft = 0.3048 m exactly, cubed).
+- The volume unit selector sets the unit of the number typed in; cubic yards, cubic feet and cubic metres are always printed together.
+- Depth is entered in inches and divided by 12 before it meets an area.
+- The quarter-yard row rounds up on the final figure, never on an intermediate one.
+- Bag counts use nominal yields: 2 cu ft for bagged mulch and 0.60 cu ft for an 80 lb bag of concrete mix.
+
+Limitations:
+
+- A unit conversion, not a quantity estimate. It does not know the thickness of your pour or the material in your pile.
+- Loose bulk material settles in the truck, so a delivered pile can measure smaller than the calculated volume.
+- Bag nominal yields vary by product line and brand.
+
+Sources: `nist-sp811`, `quikrete-concrete-mix`
+
+
+## [Tons to cubic yards](https://buildcalcs.io/conversions/tons-to-cubic-yards) — `/conversions/tons-to-cubic-yards`
+
+Tabs: `tons → cubic yards` / `cubic yards → tons`. The quantity field switches between short tons and metric tonnes; the material select loads a typical density that can be overwritten.
+
+Formulas:
+
+- **Tons to cubic yards**: `V(yd³) = m(tons) × 2,000 / density(lb/yd³)`
+- **Cubic yards to tons**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Metric tonnes**: `V(yd³) = m(tonnes) × 2,204.62 / density(lb/yd³)`
+- **Order volume with waste**: `V(order) = V(yd³) × (1 + w)`
+
+Assumptions:
+
+- 1 short ton = 2,000 lb exactly; 1 metric tonne = 2,204.62 lb.
+- Densities are pounds per cubic yard of loose, dry material: sand 2,700, gravel ¾ in 2,850, crushed stone 2,700, topsoil 2,200, mulch 800, concrete rubble 3,200. Published typical ranges, not measurements of a pile.
+- Selecting a material loads its typical density; the value can be overwritten with the supplier's figure.
+- Waste applies to the volume used for the order and the load count, not to the tonnage quoted.
+- Loads are counted at 10 cubic yards per truck and rounded up.
+
+Limitations:
+
+- An ordering estimate, not a weight certificate. Density varies with gradation, moisture and loading; ±10% is normal.
+- Water adds weight without adding usable volume, so wet material buys less volume per ton.
+- Plant truck sizes and legal payloads are not modelled.
+
+Sources: `nist-sp811`
+
+
+## [Square feet to cubic yards](https://buildcalcs.io/conversions/square-feet-to-cubic-yards) — `/conversions/square-feet-to-cubic-yards`
+
+One tab, `area and depth`. The area field switches between sq ft and sq m, the depth between inches and centimetres, and the material select only adds the weight and bag rows.
+
+Formulas:
+
+- **Square feet and inches to cubic yards**: `V(yd³) = A(ft²) × d(in) / 324 × (1 + w)`
+- **Coverage of one cubic yard**: `A(ft²) per yd³ = 324 / d(in)`
+- **Weight from the same volume**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet and 1 foot = 12 inches, both exact; 324 is 27 × 12.
+- Depth is uniform across the area entered; sloped or stepped ground is entered as separate rectangles.
+- Waste is applied to the volume before rounding, and the weight and bag rows use the volume with waste.
+- Material density is used only for the weight and bag rows; the cubic-yard figure is independent of it.
+- Bag counts use a nominal 2 cu ft bag and are rounded up.
+
+Limitations:
+
+- A quantity estimate, not a grading plan. A single average depth on a sloped site can be wrong by 20% in both directions.
+- Compaction reduces placed volume for soil and gravel; settling reduces apparent depth for mulch.
+- Over-excavation, subbase thickness and edge loss are not modelled beyond the waste percentage entered.
+
+Sources: `nist-sp811`, `quikrete-concrete-mix`
+
+
+## [Square yard calculator](https://buildcalcs.io/conversions/square-yard) — `/conversions/square-yard`
+
+Tabs: `length × width` / `square yards ↔ square feet`. Each dimension keeps its own unit select (ft / in / yd / m), so a tape reading can be entered as it comes.
+
+Formulas:
+
+- **Square yards from length and width**: `A(sq yd) = L(ft) × W(ft) / 9`
+- **Square yards to square feet**: `A(ft²) = 9 × A(sq yd)`
+- **Square yards to square metres**: `A(m²) = 0.836127 × A(sq yd)`
+- **Cost of the order area**: `C = A(sq yd) × (1 + w) × price per sq yd`
+
+Assumptions:
+
+- 1 square yard = 9 square feet exactly; 1 square yard = 0.83612736 square metres.
+- Inches are divided by 12, yards multiplied by 3 and metres divided by 0.3048 before multiplying.
+- Multiple identical pieces are counted before converting.
+- Waste is added to the area before rounding and before pricing.
+- The price row is optional and prices the area with waste, not the net area.
+
+Limitations:
+
+- A quantity estimate for flooring, sod and turf, not an installation plan. Pallet coverage and carpet roll width vary by supplier.
+- Pattern matching, roll width and offcuts can add 10–20% to carpet.
+- Skirting, stairs and fitted furniture are excluded.
+
+Sources: `nist-sp811`
+
+
+## [Cubic meter to cubic yard](https://buildcalcs.io/conversions/cubic-meter-to-cubic-yard) — `/conversions/cubic-meter-to-cubic-yard`
+
+Tabs: `cubic meters → cubic yards` / `cubic yards → cubic meters`, each with a decimals select and an optional per-unit price.
+
+Formulas:
+
+- **Cubic meters to cubic yards**: `V(yd³) = 1.307950619 × V(m³)`
+- **Cubic yards to cubic meters**: `V(m³) = 0.764554858 × V(yd³)`
+- **Price per cubic yard**: `P(per yd³) = P(per m³) / 1.307950619`
+- **Cubic meters to cubic feet**: `V(ft³) = 35.314667 × V(m³)`
+
+Assumptions:
+
+- 1 yard = 0.9144 m exactly (international yard), so 1 yd³ = 0.764554858 m³ exactly.
+- Rounding happens once, on the final figure; the decimals selector sets how many places print.
+- Prices convert per unit, not by converting the invoice total.
+- The direction tab sets the unit of the number entered; both volume units are always printed in the result.
+
+Limitations:
+
+- A unit and price conversion, not a quantity takeoff. A 0.1% factor rounding is irrelevant below about 100 cubic metres.
+- Bulk material measured in metres on a drawing and delivered in yards by truck can still disagree by 5% because of loading, not conversion.
+- Imperial gallons, long tons and other non-SI units are deliberately not handled.
+
+Sources: `nist-sp811`

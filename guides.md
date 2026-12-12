@@ -101,3 +101,15 @@ Each guide embeds one small tool. Every number it prints comes from the tables a
 - US results are cubic feet and cubic yards; metric results are cubic metres, shown to three decimals because m³ figures are about 35 times smaller than ft³ ones.
 - Starting water is `0.5 × cement weight`. US: cement at 94 lb/ft³, water at 8.34 lb per US gallon → 1 cu ft of 1:2:3 is 0.94 gal and the default 10 × 10 ft slab at 4 in is 31.31 gal. Metric: cement at 1,505.7 kg/m³ and water at 1 kg/L → 1 m³ is 125.48 L and the default 3 × 3 m slab at 100 mm is 112.93 L. It is a unit conversion of the water/cement ratio, not a different mix design.
 
+
+## How to Calculate Square Footage — `/conversions/square-footage-how-to`
+
+- Square footage is length × width, both in feet: 12 ft × 15 ft = 180 sq ft. No constant, no conversion, no material.
+- With the tape in feet and inches, convert the inches to a fraction of a foot first: 6 in = 0.5 ft, 3 in = 0.25 ft, 9 in = 0.75 ft. A 12 ft 6 in × 15 ft 3 in room is 12.5 × 15.25 = 190.63 sq ft.
+- An all-inch measurement converts once at the end: `sq ft = inches × inches ÷ 144`.
+- An L-shaped room is two rectangles: 20 × 12 ft plus a 6 × 4 ft alcove is 240 + 24 = 264 sq ft.
+- A right triangle is base × height ÷ 2; a circle is π × r², or 0.7854 × diameter²; a semicircular bay is half of that.
+- Wall area is perimeter × height minus doors and windows, each opening measured as its own rectangle. Ceiling area equals floor area in a normal room.
+- Square yards: divide the square footage by 9 (180 sq ft = 20 sq yd). Cubic yards need a depth: `yd³ = sq ft × inches ÷ 324`, so 180 sq ft at 3 in is 1.67 yd³.
+- Cost = square footage × price per square foot: 240 sq ft at $28 per sq ft is $6,720.
+- Sanity checks: a bedroom is 100–200 sq ft, a two-car garage 400–600, and a 2,000 sq ft house has rooms adding up to a little more than 2,000 because of halls and closets.
