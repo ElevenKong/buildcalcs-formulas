@@ -2,7 +2,7 @@
 
 Every calculator in the [buildcalcs.io calculator set](https://buildcalcs.io/concrete) uses one of the branches below. The formulas are written here as plain text so they can be read and checked without rendering software. The live pages on buildcalcs.io are the source of truth for displayed results; this file is the reference copy.
 
-The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`; the five unit converters were added `2026-12-12`. Last updated `2026-12-12`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
+The nine geometry branches were first published `2026-11-20`; the five tabbed price and bag-branch entries were added `2026-12-04`; the five unit converters were added `2026-12-12`; the stone, cement, concrete weight, mortar and curb calculators and the slab-thickness inline calculator were added `2026-12-18`. Last updated `2026-12-18`. No named reviewer (`reviewedBy` is null). These are quantity estimates, not structural design.
 
 Shared unit facts used by every branch:
 
@@ -12,7 +12,7 @@ Shared unit facts used by every branch:
 
 Source ids below refer to [SOURCES.md](SOURCES.md).
 
-The tabbed entries share the `calculateTool()` entry point and run the same unit conventions, but each page offers two to five tabs (for example "from dimensions" versus "from volume") instead of one fixed form. The final five entries are the construction unit converters: they take the unit of the number in a dropdown on each field rather than a global ft · in / m · mm switch, and every result is printed in cubic yards, cubic feet and cubic metres together.
+The tabbed entries share the `calculateTool()` entry point and run the same unit conventions, but each page offers two to five tabs (for example "from dimensions" versus "from volume") instead of one fixed form. The construction unit converters take the unit of the number in a dropdown on each field rather than a global ft · in / m · mm switch, and every result is printed in cubic yards, cubic feet and cubic metres together. The six material entries (stone, cement, concrete weight, mortar, concrete curb and slab thickness) use one shared global ft · in / m · mm switch: both the inputs and the results stay inside the chosen unit system, and the two systems are never mixed on screen.
 
 ## Concrete calculator — `/`
 
@@ -503,3 +503,166 @@ Limitations:
 - Imperial gallons, long tons and other non-SI units are deliberately not handled.
 
 Sources: `nist-sp811`
+
+
+## [Stone Calculator](https://buildcalcs.io/landscaping/stone-calculator) — `/landscaping/stone-calculator`
+
+One tab, `stone dimensions`. Shape switches between rectangle (length × width) and circle (diameter), stone type picks one of six gradations, waste is a percentage, and compaction (+22%) is offered for #304 and screenings only.
+
+Formulas:
+
+- **Order volume from area and depth**: `V(yd³) = A(ft²) × d(in) / (12 × 27) × (1 + w) × c`
+- **Weight from volume and density**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Coverage of one ton at depth d**: `A(ft² per ton) = 2,000 / density(lb/yd³) × 27 / (d(in) / 12)`
+
+Assumptions:
+
+- Areas are rectangles (L × W) or circles (πr²); depth is uniform across the area entered.
+- Densities are typical dry loose values: #57 2,850 lb/yd³, #304 2,900, #3 2,800, pea gravel and river rock 2,800, screenings 2,700.
+- Compaction adds 22% only when it is switched on and the selected stone is #304 or screenings; waste and compaction multiply.
+- Weight is computed on the ordered volume (net × waste × compaction); coverage per ton is independent of waste.
+- Metric uses kg/m³ (lb/yd³ × 0.45359237 ÷ 0.764554858) and metric tonnes (1,000 kg; 1 tonne = 2,204.62 lb).
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture, gradation and compaction move real weights by 10–20%; riprap and oversized stone vary more.
+- Densities are published typical values, not measurements of your pile.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Cement Calculator](https://buildcalcs.io/concrete/cement-calculator) — `/concrete/cement-calculator`
+
+Tabs: `from dimensions` (L × W × thickness) / `enter cubic yards` (volume typed in). Mix ratio is one of five presets or custom parts, and the bag size switches with the unit system.
+
+Formulas:
+
+- **Dry volume from finished concrete**: `V(dry) = V(wet) × 1.54 × (1 + w)`
+- **Cement volume and bags**: `V(cement) = V(dry) × c / (c + s + g); Bags = ceil(V(cement) / y)`
+- **Sand and stone volumes**: `V(sand) = V(dry) × s / (c + s + g); V(stone) = V(dry) × g / (c + s + g)`
+- **Water at 0.5 water-cement ratio by weight**: `m(water, lb) = 0.5 × 94 × V(cement, ft³)`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet; the dry-volume factor is 1.54 for damp, uncompacted sand and stone.
+- A 94 lb bag of Portland cement is 1 ft³; US yields are 1.00 (94 lb), 0.85 (80 lb), 0.64 (60 lb) and 0.53 (50 lb) ft³.
+- Metric bags are 25 kg (0.586 ft³) and 50 kg (1.173 ft³), derived from the 94 lb = 1 ft³ basis.
+- Bag counts round up once on the total cement volume; sand and stone are rounded only for display.
+- Water is an estimate at a 0.5 water-cement ratio by weight and excludes water in damp sand.
+- Custom mix ratios accept cement, sand and stone parts from 1 to 9; presets use the listed volume proportions.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Sand moisture, aggregate grading and the water-cement ratio move the real yield by 5–10%.
+- For anything structural, use a designed mix rather than a volume ratio.
+- Cement, sand and stone only — admixtures, fibre and reinforcement are excluded.
+
+Sources: `pca-basics`, `aci-practice`, `nist-sp811`
+
+
+## [Concrete Weight Calculator](https://buildcalcs.io/concrete/weight-calculator) — `/concrete/weight-calculator`
+
+Tabs: `slab dimensions` / `volume` / `weight to volume`. The weight tab accepts lb or short tons under US units and kg or tonnes under metric units.
+
+Formulas:
+
+- **Weight from volume (US)**: `m(lb) = V(ft³) × density(lb/ft³); m(short tons) = m(lb) / 2,000`
+- **Weight from volume (metric)**: `m(kg) = V(m³) × density(kg/m³); m(tonnes) = m(kg) / 1,000`
+- **Volume from weight**: `V(ft³) = m(lb) / density(lb/ft³); V(m³) = m(kg) / density(kg/m³)`
+
+Assumptions:
+
+- Normal reinforced concrete is 150 lb/ft³ (4,050 lb/yd³) or 2,400 kg/m³; normal plain is 145 lb/ft³ (3,915 lb/yd³) or 2,320 kg/m³.
+- Lightweight is 105 lb/ft³ (2,835 lb/yd³) or 1,680 kg/m³ and heavyweight 200 lb/ft³ (5,400 lb/yd³) or 3,200 kg/m³ — midpoints of the published ranges.
+- The weight-to-volume tab converts the selected weight unit to pounds, then divides by the density of the current unit system; the volume result uses the current unit system.
+- Custom density is entered in the current unit system: lb/ft³ under US units, kg/m³ under metric units.
+- Rebar weight is not added automatically; the page text notes it is typically 1–2% at normal reinforcement ratios.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture at delivery, aggregate type and reinforcement vary the real weight by ±5%.
+- Weight of concrete only — formwork, rebar and base material are excluded.
+
+Sources: `aci-practice`, `nist-sp811`
+
+
+## [Mortar Calculator](https://buildcalcs.io/concrete/mortar-calculator) — `/concrete/mortar-calculator`
+
+Tabs: `premixed bags` (wall area + block type + joint + mix type + bag size) / `sand and cement` (wall area + block type + joint + mix ratio).
+
+Formulas:
+
+- **Mortar volume from wall area and joint**: `V(ft³) = A(ft²) × m(block) × j(in) / 0.375 × (1 + w)`
+- **Premixed bags**: `B = ceil(V(ft³) / y)`
+- **Site mix: cement and sand shares**: `V(cement) = V(ft³) / (1 + r); V(sand) = r × V(ft³) / (1 + r)`
+
+Assumptions:
+
+- Mortar per ft² at a 3/8 in joint: 4 in block 0.015 ft³, 8 in block 0.02 ft³, 12 in block 0.03 ft³, modular brick 0.045 ft³.
+- Joint width scales the mortar volume linearly from the 3/8 in (0.375 in) baseline.
+- Premixed yields: 0.7 ft³ for an 80 lb bag, 0.53 ft³ for 60 lb, 0.48 ft³ for 25 kg and 0.96 ft³ for 50 kg.
+- Site mix splits the mortar volume into cement and sand parts; a 94 lb bag of Portland cement is 1 ft³ and a 25 kg bag is treated as 25 kg of cement.
+- Water is about 0.2 ft³ per cubic foot of mortar (about 1.5 gal/ft³).
+- Waste is applied before bag counts and before sand and cement volumes are split.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Joint width, block absorption and site mixing waste move real consumption by 10–20%; add 10% waste on any wall over 100 sq ft.
+- Mortar only — block, reinforcement, ties and flashing are excluded.
+- The mortar type is chosen by name; the calculator does not check exposure or code requirements.
+
+Sources: `quikrete-mortar-mix`, `cmha-technical`, `nist-sp811`
+
+
+## [Concrete Curb Calculator](https://buildcalcs.io/concrete/curb-calculator) — `/concrete/curb-calculator`
+
+One tab, `curb dimensions`. Run length and curb height/width are entered in feet/inches or metres/millimetres; buried depth (default 0) and an apron are optional.
+
+Formulas:
+
+- **Curb and apron volume**: `V(ft³) = L(ft) × (H(in) + D(in)) / 12 × W(in) / 12 + L(ft) × W(apron, ft) × T(apron, in) / 12`
+- **Order volume with waste**: `V(yd³) = V(ft³) / 27 × (1 + w)`
+- **Bag count**: `B = ceil(V(order, ft³) / 0.60)` in US units; `B = ceil(V(order, m³) / 0.0117)` in metric units
+
+Assumptions:
+
+- The curb is a rectangular section of constant height and width along the run; buried depth is added to the height above grade.
+- The apron selector is None, 18 in / 450 mm or 24 in / 600 mm wide, with a separate apron thickness; it is computed only when an apron is chosen.
+- Waste applies to the combined curb and apron volume before the bag count; the per-linear-foot row uses the net volume.
+- An 80 lb bag of concrete mix yields 0.60 ft³; the metric bag is 25 kg at 0.0117 m³.
+- Dimensions are the finished section; no allowance for a sub-base is included.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Formed curbs are usually poured slightly over section, adding 5–10%; add 10% waste for a run over 50 ft.
+- Concrete only — forming, excavation and reinforcement are excluded.
+
+Sources: `nist-sp811`, `pca-basics`, `quikrete-concrete-mix`
+
+
+## [Concrete Slab Thickness](https://buildcalcs.io/concrete/slab-thickness) — `/concrete/slab-thickness`
+
+Guide page with an inline calculator (one tab, `slab dimensions`). Thickness is a preset of 4, 5, 6 or 8 in (100, 125, 150 or 200 mm in metric) or a custom value.
+
+Formulas:
+
+- **Volume**: `V(yd³) = area(ft²) × thickness(in) ÷ 324`
+- **Bags**: `B = ceil(V(yd³) × 27 ÷ bag yield)` — 0.60 ft³ per 80 lb bag in US units, 0.0117 m³ per 25 kg bag in metric units
+
+Assumptions:
+
+- Thickness is the finished slab, not including base; subgrade is compacted and drained; residential loads up to a passenger vehicle unless noted.
+- US presets are 4, 5, 6 and 8 in; metric presets are tidy 100, 125, 150 and 200 mm rather than mechanical inch conversions.
+- Waste is applied to the net volume before the bag count.
+
+Limitations:
+
+- Frost depth, expansive clay and heavy vehicle loads all override the thickness table.
+- Volume only — base, forms, reinforcement and finishing are excluded.
+
+Sources: ACI 332 residential concrete practice for minimum thickness by use; state DOT driveway standards for approach thickness.

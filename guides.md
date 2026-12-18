@@ -113,3 +113,20 @@ Each guide embeds one small tool. Every number it prints comes from the tables a
 - Square yards: divide the square footage by 9 (180 sq ft = 20 sq yd). Cubic yards need a depth: `yd³ = sq ft × inches ÷ 324`, so 180 sq ft at 3 in is 1.67 yd³.
 - Cost = square footage × price per square foot: 240 sq ft at $28 per sq ft is $6,720.
 - Sanity checks: a bedroom is 100–200 sq ft, a two-car garage 400–600, and a 2,000 sq ft house has rooms adding up to a little more than 2,000 because of halls and closets.
+
+## Concrete Slab Thickness — `/concrete/slab-thickness`
+
+- Residential defaults: 4 in for patios, walkways, shed floors and garage floors; 5 in for a driveway on uncertain subgrade; 6 in for anything a truck or RV will drive on; 8–12 in and engineered for heavy equipment or commercial loads.
+- A 4-inch slab uses 0.049 cubic yards per square foot — 1.23 cubic yards for 10 × 10 ft.
+- A 5-inch slab adds 25% more concrete than 4 inches — 1.54 cubic yards for 10 × 10 ft.
+- A 6-inch slab uses 1.85 cubic yards for 10 × 10 ft, 50% more than 4 inches; reinforcement is #4 rebar at 24 in on centre both ways or heavy mesh at minimum.
+- A 10 × 10 ft slab at 4 inches is 1.23 cubic yards net; with the inline calculator's default 5% waste allowance it is 1.30 cubic yards and 59 bags of 80 lb mix (the net count before waste is 56 bags).
+- Under a 4-inch slab, the base is 4 inches of compacted gravel or crushed stone, 6 inches on clay.
+- A car weighs about 4,000 lb over four contact patches, a loaded pickup 8,000, an RV up to 30,000 — the jump that takes the slab from 5 to 6 inches.
+
+### Slab thickness calculator — `/concrete/slab-thickness`
+
+- Formula: `V(yd³) = area(ft²) × thickness(in) ÷ 324`; bags = `ceil(V(yd³) × 27 ÷ 0.60)` with an 80 lb bag in US units, or `ceil(V(order, m³) ÷ 0.0117)` with a 25 kg bag in metric units.
+- Metric presets are tidy whole millimetres: 100, 125, 150 and 200 mm for the 4, 5, 6 and 8 inch options.
+- 3 × 3 m at 100 mm (metric default): 0.9 m³ net, 0.945 m³ with 5% waste, 81 bags of 25 kg; at 150 mm the same slab is 1.35 m³.
+- A custom thickness entered in millimetres is converted to inches before the cubic-yard arithmetic (250 mm on 3 × 3 m is 2.25 m³).
