@@ -5,7 +5,14 @@ import {
   LB_FT3_TO_KG_M3,
   cementEstimate,
   curbEstimate,
+  gravelCalculatorEstimate,
+  gravelCostEstimate,
+  gravelDrivewayCostEstimate,
+  gravelDrivewayEstimate,
+  gravelWalkwayEstimate,
+  gravelYardsEstimate,
   mortarEstimate,
+  mulchEstimate,
   publishedExamples,
   slabThicknessEstimate,
   stoneEstimate,
@@ -381,6 +388,13 @@ describe("published default examples", () => {
     "mortar-calculator": ["Bags of Type S (80 lb)", "4 bags"],
     "curb-calculator": ["Curb volume (net)", "1.23 yd³"],
     "slab-thickness": ["Concrete", "1.23 yd³"],
+    "gravel-calculator": ["With 10% waste", "2.72 yd³"],
+    "gravel-yards": ["Weight", "7.13 short tons"],
+    "gravel-driveway-calculator": ["Total weight", "14.18 short tons"],
+    "gravel-driveway-cost-calculator": ["Total", "$2,105.73"],
+    "gravel-for-walkway": ["Bags (0.5 cu ft, surface)", "45 bags"],
+    "gravel-cost-calculator": ["Material cost", "$211.11"],
+    "mulch-calculator": ["Bags (2 cu ft)", "28 bags"],
   };
   for (const [key, [label, value]] of Object.entries(expected)) {
     it(`${key} prints ${label} = ${value} on load`, () => {
@@ -395,5 +409,219 @@ describe("published default examples", () => {
         assert.doesNotMatch(String(value), /NaN|Infinity|undefined/);
       }
     }
+  });
+});
+
+describe("gravel calculator (batch 3)", () => {
+  it("US default 20 × 10 ft, 4 in, #57, 10% waste", () => {
+    const r = gravelCalculatorEstimate({
+      shape: "rectangle",
+      length: 20,
+      width: 10,
+      depth: 4,
+      stone: "57",
+      waste: 10,
+      pricePerTon: "",
+    });
+    close(r.netVolume, "2.47");
+    close(r.orderVolume, "2.72");
+    close(r.weight, "3.87");
+    close(r.coverage, "57", 0);
+    assert.equal(r.densityLbYd3, 2850);
+  });
+
+  it("metric default 6 × 3 m, 100 mm, #57, 10% waste", () => {
+    const r = gravelCalculatorEstimate(
+      { shape: "rectangle", length: 6, width: 3, depth: 100, stone: "57", waste: 10 },
+      "metric",
+    );
+    close(r.netVolume, "1.80", 3);
+    close(r.weight, "3.35");
+    close(r.coverage, "5.9", 1);
+  });
+
+  it("circle uses πr² and price adds a material cost", () => {
+    const r = gravelCalculatorEstimate({
+      shape: "circle",
+      diameter: 10,
+      depth: 2,
+      waste: 0,
+      pricePerTon: 30,
+    });
+    close(r.netVolume, "0.48");
+    close(r.cost, "20.73");
+  });
+});
+
+describe("gravel yards converter", () => {
+  it("5 cubic yards of #57 → 7.13 short tons and back to 4.91", () => {
+    const toTons = gravelYardsEstimate("toTons", { yards: 5, stone: "57", densityMode: "default" });
+    close(toTons.volume, "5");
+    close(toTons.weight, "7.13");
+    close(toTons.tonsPerVol, "1.43");
+    const fromTons = gravelYardsEstimate("fromTons", { tons: 7, stone: "57", densityMode: "default" });
+    close(fromTons.volume, "4.91");
+  });
+
+  it("metric 4 m³ of #57 is 6.76 tonnes", () => {
+    const r = gravelYardsEstimate(
+      "toTons",
+      { yards: 4, stone: "57", densityMode: "default" },
+      "metric",
+    );
+    close(r.volume, "4");
+    close(r.weight, "6.76");
+  });
+});
+
+describe("gravel driveway calculator", () => {
+  it("US default 40 × 12 ft, 3 in layers, 15% compaction", () => {
+    const r = gravelDrivewayEstimate({
+      length: 40,
+      width: 12,
+      baseDepth: 3,
+      surfaceDepth: 3,
+      compaction: 15,
+    });
+    close(r.area, "480");
+    close(r.baseNet, "4.44");
+    close(r.surfaceNet, "4.44");
+    close(r.totalVolume, "10.22");
+    close(r.totalWeight, "14.18");
+    assert.equal(r.loads, 1);
+  });
+
+  it("metric 12 × 3.6 m, 75 mm layers, 15% compaction", () => {
+    const r = gravelDrivewayEstimate(
+      { length: 12, width: 3.6, baseDepth: 75, surfaceDepth: 75, compaction: 15 },
+      "metric",
+    );
+    close(r.area, "43.2");
+    close(r.totalVolume, "7.452", 3);
+    close(r.totalWeight, "12.27");
+  });
+});
+
+describe("gravel driveway cost calculator", () => {
+  it("US default total and per-square-foot cost", () => {
+    const r = gravelDrivewayCostEstimate({
+      length: 40,
+      width: 12,
+      baseDepth: 3,
+      surfaceDepth: 3,
+      compaction: 15,
+      basePricePerTon: 22,
+      surfacePricePerTon: 28,
+      delivery: 150,
+      extras: 400,
+      labour: 1200,
+    });
+    close(r.baseTons, "6.90");
+    close(r.surfaceTons, "7.28");
+    close(r.total, "2105.73");
+    close(r.perArea, "4.39");
+  });
+
+  it("metric default total and per-m² cost", () => {
+    const r = gravelDrivewayCostEstimate(
+      {
+        length: 12,
+        width: 3.6,
+        baseDepth: 75,
+        surfaceDepth: 75,
+        compaction: 15,
+        basePricePerTon: 20,
+        surfacePricePerTon: 25,
+        delivery: 150,
+        extras: 400,
+        labour: 1200,
+      },
+      "metric",
+    );
+    close(r.total, "2026.87");
+    close(r.perArea, "46.92");
+  });
+});
+
+describe("gravel for walkway calculator", () => {
+  it("US 30 × 3 ft, 3 in surface over 4 in base — 45 bags", () => {
+    const r = gravelWalkwayEstimate({
+      length: 30,
+      width: 3,
+      depth: 3,
+      baseDepth: 4,
+      stone: "57",
+      waste: 0,
+    });
+    close(r.areaFt2, "90");
+    close(r.surfaceNet, "0.83");
+    close(r.surfaceTons, "1.19");
+    close(r.baseTons, "1.50");
+    assert.equal(r.bags, 45);
+  });
+
+  it("metric 9 × 0.9 m, 75 mm over 100 mm base", () => {
+    const r = gravelWalkwayEstimate(
+      { length: 9, width: 0.9, depth: 75, baseDepth: 100, stone: "57", waste: 0 },
+      "metric",
+    );
+    close(r.area, "8.10");
+    close(r.surfaceNet, "0.607", 3);
+    assert.equal(r.bags, 39);
+  });
+});
+
+describe("gravel cost calculator", () => {
+  it("US price per ton, cubic yard and square foot agree", () => {
+    const base = { area: 400, depth: 4, stone: "57", rate: 30, delivery: 150, taxRate: 0 };
+    const ton = gravelCostEstimate("ton", base);
+    close(ton.volume, "4.94");
+    close(ton.tons, "7.04");
+    close(ton.cost, "211.11");
+    close(ton.perVol, "42.75");
+    close(ton.total, "361.11");
+
+    const yd3 = gravelCostEstimate("yd3", { ...base, rate: 43, taxRate: 8 });
+    close(yd3.cost, "212.35");
+    close(yd3.tax, "28.99");
+
+    const sqft = gravelCostEstimate("sqft", { ...base, rate: 0.53 });
+    close(sqft.cost, "212.00");
+  });
+
+  it("metric 37 m² at 100 mm", () => {
+    const r = gravelCostEstimate(
+      "ton",
+      { area: 37, depth: 100, stone: "57", rate: 27, delivery: 150, taxRate: 0 },
+      "metric",
+    );
+    close(r.volume, "3.70", 3);
+    close(r.cost, "168.91");
+  });
+});
+
+describe("mulch calculator", () => {
+  it("US 10 × 20 ft at 3 in, 2 cu ft bags, 10% waste", () => {
+    const r = mulchEstimate({ length: 10, width: 20, depth: 3, bagSize: "2", waste: 10 });
+    close(r.netVolume, "1.85");
+    close(r.orderVolume, "2.04");
+    assert.equal(r.bags, 28);
+    close(r.yardCoverage, "108", 0);
+    close(r.bagCoverage, "8", 1);
+  });
+
+  it("metric 3 × 6 m at 75 mm with 50 L bags", () => {
+    const r = mulchEstimate(
+      { length: 3, width: 6, depth: 75, bagSize: "50", waste: 10 },
+      "metric",
+    );
+    close(r.netVolume, "1.35", 3);
+    close(r.orderVolume, "1.485", 3);
+    assert.equal(r.bags, 30);
+  });
+
+  it("3 cu ft bags and zero waste", () => {
+    const r = mulchEstimate({ length: 10, width: 20, depth: 3, bagSize: "3", waste: 0 });
+    assert.equal(r.bags, 17);
   });
 });

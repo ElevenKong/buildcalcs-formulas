@@ -666,3 +666,178 @@ Limitations:
 - Volume only — base, forms, reinforcement and finishing are excluded.
 
 Sources: ACI 332 residential concrete practice for minimum thickness by use; state DOT driveway standards for approach thickness.
+
+
+## [Gravel Calculator](https://buildcalcs.io/landscaping/gravel-calculator) — `/landscaping/gravel-calculator`
+
+One tab, `gravel dimensions`. Shape switches between rectangle (length × width) and circle (diameter), gravel type picks #57, #304, pea gravel or river rock, waste is a percentage and an optional price per ton adds a material cost row.
+
+Formulas:
+
+- **Gravel volume from area and depth**: `V(yd³) = A(ft²) × d(in) / 12 × 1/27 × (1 + w)`
+- **Weight from volume and density**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Coverage of one ton at depth d**: `A(ft² per ton) = 2,000 / density(lb/yd³) × 27 / (d(in) / 12)`
+
+Assumptions:
+
+- Areas are rectangles (L × W) or circles (πr²); depth is uniform across the area entered.
+- Densities are typical dry loose values: #57 2,850 lb/yd³, #304 2,700, pea gravel and river rock 2,800.
+- The order volume includes the waste allowance; coverage per ton is independent of waste.
+- Metric uses kg/m³ (lb/yd³ × 0.45359237 ÷ 0.764554858) and metric tonnes (1,000 kg).
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture, gradation and compaction move real weights by 10–20%; riprap and oversized stone vary more.
+- Densities are published typical values, not measurements of your pile.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Gravel Calculator Yards](https://buildcalcs.io/landscaping/gravel-yards) — `/landscaping/gravel-yards`
+
+Tabs: `cubic yards to tons` / `tons to cubic yards`. Stone selector picks #57, #304, pea gravel, river rock, #3 or riprap; a custom density overrides the typical value in lb/yd³ (kg/m³ in metric).
+
+Formulas:
+
+- **Tons from cubic yards**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Cubic yards from tons**: `V(yd³) = m(tons) × 2,000 / density(lb/yd³)`
+
+Assumptions:
+
+- Short tons are 2,000 lb; metric tonnes are 1,000 kg.
+- Densities are typical dry loose values: #57 2,850 lb/yd³, #304 2,700, pea gravel and river rock 2,800, #3 2,800, riprap 2,600.
+- The custom density field overrides the typical value for the selected stone in the current unit system.
+
+Limitations:
+
+- Quantity and weight estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture, gradation and compaction change real weights by 10–20%.
+- The result is a planning number for comparing quotes, not a settlement figure.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Gravel Driveway Calculator](https://buildcalcs.io/landscaping/gravel-driveway-calculator) — `/landscaping/gravel-driveway-calculator`
+
+One tab, `driveway dimensions`. Two layers: #304 base and #57 surface at their own depths, with a compaction allowance applied to both.
+
+Formulas:
+
+- **Volume per layer**: `V(yd³) = L(ft) × W(ft) × d(in) / (12 × 27) × (1 + c)`
+- **Tons per layer**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Truck loads**: `Loads = max(ceil(total yd³ / 14), ceil(total tons / 20))`
+
+Assumptions:
+
+- #304 base density 2,700 lb/yd³, #57 surface density 2,850 lb/yd³, loose values.
+- Compaction allowance applies to both layers; the default 15% follows common two-layer specifications.
+- Truck loads assume a 14 cubic yard or 20 short ton load, whichever the total hits first.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Subgrade condition, drainage and compaction method move the real requirement by 20% or more.
+- Geotextile, edging, excavation and compaction equipment are excluded.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Gravel Driveway Cost Calculator](https://buildcalcs.io/landscaping/gravel-driveway-cost-calculator) — `/landscaping/gravel-driveway-cost-calculator`
+
+One tab, `driveway budget`. Same two-layer tonnage priced by layer, plus delivery, geotextile and edging extras and an optional labour line.
+
+Formulas:
+
+- **Material cost per layer**: `Cost(layer) = tons(layer) × price per ton`
+- **Total installed cost**: `Total = material + delivery + extras + labour`
+- **Cost per square foot**: `Cost per ft² = total / area(ft²)`
+
+Assumptions:
+
+- #304 base density 2,700 lb/yd³, #57 surface density 2,850 lb/yd³, 15% compaction allowance default.
+- Prices are material only unless delivery is entered; labour, geotextile and edging are separate optional lines.
+- Price ranges shown on the page are public quote bands, not local measurements.
+
+Limitations:
+
+- Quantity and budget estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Site access and subgrade condition can move the total by 30%, and no estimate includes permits or drainage works.
+- Replace the default ranges with 2–3 local quotes before relying on the total.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Gravel for Walkway](https://buildcalcs.io/landscaping/gravel-for-walkway) — `/landscaping/gravel-for-walkway`
+
+One tab, `walkway dimensions`. Surface depth plus an optional base depth, stone selector for #57 / pea gravel / crushed stone with fines / decomposed granite.
+
+Formulas:
+
+- **Surface volume**: `V(yd³) = L(ft) × W(ft) × d(in) / (12 × 27) × (1 + w)`
+- **Surface weight**: `m(tons) = V(yd³) × density(lb/yd³) / 2,000`
+- **Bag count**: `Bags = ceil(surface ft³ / 0.5)` in US units
+
+Assumptions:
+
+- Stone densities: #57 2,850 lb/yd³, pea gravel 2,800, crushed stone with fines 2,700, decomposed granite 2,800.
+- The optional base layer uses #304 at 2,700 lb/yd³ and is compacted.
+- Bag count is for the surface layer only; metric uses 25 kg bags.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- A curved path measured as a rectangle over-orders by 10–15%.
+- Edging, fabric and installation labour are excluded.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Gravel Cost Calculator](https://buildcalcs.io/landscaping/gravel-cost-calculator) — `/landscaping/gravel-cost-calculator`
+
+Tabs: `price per ton` / `price per cubic yard` / `price per sq ft` (metric: per tonne / per m³ / per m²). Area and depth set the quantity; a quote prices it on the chosen basis and the same cost is printed in all three units.
+
+Formulas:
+
+- **Volume and weight**: `V(yd³) = A(ft²) × d(in) / 12 × 1/27; tons = V(yd³) × density / 2,000`
+- **Material cost on any basis**: `Cost = quantity × price per ton, per cubic yard or per square foot`
+- **Total with delivery and tax**: `Total = (material cost + delivery) × (1 + tax rate)`
+
+Assumptions:
+
+- Densities are typical dry loose values: #57 2,850 lb/yd³, #304 2,700, pea gravel and river rock 2,800, #3 2,800, riprap 2,600.
+- Prices are material only; delivery and sales tax are separate optional inputs.
+- Published ranges on the page are public quote bands, not local measurements.
+
+Limitations:
+
+- Quantity and cost estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Regional price spread is wide; delivery, minimums and tax are frequently excluded from a headline price.
+- Replace the default ranges with 2–3 local quotes before relying on the total.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Mulch Calculator](https://buildcalcs.io/landscaping/mulch-calculator) — `/landscaping/mulch-calculator`
+
+One tab, `bed dimensions`. Bed area and depth into cubic yards and bags; bag size selector is 2 / 3 cubic feet (US) or 50 L / 75 L (metric). Mulch does not compact, so no compaction allowance is applied.
+
+Formulas:
+
+- **Mulch volume**: `V(yd³) = L(ft) × W(ft) × d(in) / (12 × 27) × (1 + w)`
+- **Bag count**: `Bags = ceil(V(ft³) / bag size in ft³)`
+- **Coverage per unit volume**: `Coverage(ft² per yd³) = 27 / (d(in) / 12)`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet; bags are 2 or 3 cubic feet (US) or 50 L / 75 L (metric).
+- Mulch does not compact, so no compaction allowance is applied.
+- Bag volume is the nominal loose volume printed on the label.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- A curved or irregular bed measured as a rectangle over-orders; mulch settles 20–30% over a season.
+- Depths for playground use must follow the product's published fall-height chart.
+
+Sources: `nist-sp811`, `pca-basics`

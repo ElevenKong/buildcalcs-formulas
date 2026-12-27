@@ -421,6 +421,326 @@ export const slabThicknessEstimate = (values, system = "us") => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Gravel, gravel yards, gravel driveway, drain cost, walkway, gravel cost, mulch */
+/* ------------------------------------------------------------------ */
+
+/** 1 short ton = 0.90718474 t; 1 lb/yd³ = 0.45359237 / 0.764554858 kg/m³ */
+export const TONNE_PER_SHORT_TON = 0.90718474;
+export const LB_YD3_TO_KG_M3 = LB_TO_KG / YD3_TO_M3;
+
+const GRAVEL_DENSITY_LB_YD3 = {
+  "57": 2850,
+  "304": 2700,
+  pea: 2800,
+  river: 2800,
+};
+
+const WIDE_GRAVEL_DENSITY_LB_YD3 = {
+  ...GRAVEL_DENSITY_LB_YD3,
+  "3": 2800,
+  riprap: 2600,
+};
+
+const WALKWAY_DENSITY_LB_YD3 = {
+  "57": 2850,
+  pea: 2800,
+  crushed: 2700,
+  dg: 2800,
+};
+
+const gravelAreaFt2 = (values, system, shape) =>
+  shape === "circle"
+    ? Math.PI * (toBase(num(values.diameter), "length", system) / 2) ** 2
+    : toBase(num(values.length), "length", system) *
+      toBase(num(values.width), "length", system);
+
+/**
+ * Gravel calculator: area × depth → cubic yards, weight and coverage per ton.
+ * values: shape ("rectangle" | "circle"), length, width, diameter, depth,
+ * stone ("57" | "304" | "pea" | "river"), waste (%), pricePerTon (optional).
+ */
+export const gravelCalculatorEstimate = (values, system = "us") => {
+  const metric = system === "metric";
+  const shape = str(values.shape, "rectangle");
+  const areaFt2 = gravelAreaFt2(values, system, shape);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const stone = str(values.stone, "57");
+  const density = GRAVEL_DENSITY_LB_YD3[stone] ?? 2850;
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + waste / 100);
+  const netVolume = metric ? netFt3 * CU_FT_TO_M3 : netFt3 / CU_FT_PER_YD;
+  const orderVolume = metric ? orderFt3 * CU_FT_TO_M3 : orderFt3 / CU_FT_PER_YD;
+  const densityKgM3 = density * LB_YD3_TO_KG_M3;
+  const weight = metric
+    ? (orderVolume * densityKgM3) / 1000
+    : ((orderFt3 / CU_FT_PER_YD) * density) / LB_PER_SHORT_TON;
+  const weightLb = metric ? (orderVolume * densityKgM3) / LB_TO_KG : orderVolume * density;
+  const coverage = metric
+    ? 1000 / densityKgM3 / ((depthIn / 12) * FT_TO_M)
+    : (LB_PER_SHORT_TON / density) * (CU_FT_PER_YD * 12) / depthIn;
+  const pricePerTon = num(values.pricePerTon, 0);
+  const cost = pricePerTon > 0 ? weight * pricePerTon : 0;
+  const roundedQuarter = Math.ceil(orderVolume * 4 - 1e-9) / 4;
+  const roundedWholeTons = Math.ceil(weight - 1e-9);
+  return {
+    areaFt2,
+    area: metric ? areaFt2 * M2_PER_FT2 : areaFt2,
+    depthIn,
+    densityLbYd3: density,
+    densityKgM3,
+    waste,
+    netVolume,
+    orderVolume,
+    weight,
+    weightLb,
+    coverage,
+    cost,
+    roundedQuarter,
+    roundedWholeTons,
+  };
+};
+
+/**
+ * Gravel yards: bidirectional cubic yards ↔ short tons at the stone density.
+ * tab: "toTons" (yards) or "fromTons" (tons).
+ */
+export const gravelYardsEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const stone = str(values.stone, "57");
+  const baseDensity = WIDE_GRAVEL_DENSITY_LB_YD3[stone] ?? 2850;
+  const custom = str(values.densityMode, "default") === "custom" ? num(values.customDensity, 0) : 0;
+  const densityLbYd3 = custom > 0 ? (metric ? custom / LB_YD3_TO_KG_M3 : custom) : baseDensity;
+  const densityKgM3 = densityLbYd3 * LB_YD3_TO_KG_M3;
+  const tonsPerVol = metric ? densityKgM3 / 1000 : densityLbYd3 / LB_PER_SHORT_TON;
+  const volPerTon = 1 / tonsPerVol;
+  const input = tab === "toTons" ? num(values.yards) : num(values.tons);
+  const volume = tab === "toTons" ? input : input * volPerTon;
+  const weight = tab === "toTons" ? input * tonsPerVol : input;
+  return { volume, weight, tonsPerVol, volPerTon, densityLbYd3, densityKgM3 };
+};
+
+/**
+ * Gravel driveway: two-layer (#304 base + #57 surface) volumes, tonnage and truck loads.
+ */
+export const gravelDrivewayEstimate = (values, system = "us") => {
+  const metric = system === "metric";
+  const lengthFt = toBase(num(values.length), "length", system);
+  const widthFt = toBase(num(values.width), "length", system);
+  const areaFt2 = lengthFt * widthFt;
+  const baseIn = toBase(num(values.baseDepth), "small", system);
+  const surfaceIn = toBase(num(values.surfaceDepth), "small", system);
+  const compaction = clamp(num(values.compaction, 0), 0, 50);
+  const factor = 1 + compaction / 100;
+  const baseNetFt3 = (areaFt2 * baseIn) / 12;
+  const surfaceNetFt3 = (areaFt2 * surfaceIn) / 12;
+  const baseNet = metric ? baseNetFt3 * CU_FT_TO_M3 : baseNetFt3 / CU_FT_PER_YD;
+  const surfaceNet = metric ? surfaceNetFt3 * CU_FT_TO_M3 : surfaceNetFt3 / CU_FT_PER_YD;
+  const baseOrder = baseNet * factor;
+  const surfaceOrder = surfaceNet * factor;
+  const baseWeight = metric
+    ? (baseOrder * 2700 * LB_YD3_TO_KG_M3) / 1000
+    : (baseOrder * 2700) / LB_PER_SHORT_TON;
+  const surfaceWeight = metric
+    ? (surfaceOrder * 2850 * LB_YD3_TO_KG_M3) / 1000
+    : (surfaceOrder * 2850) / LB_PER_SHORT_TON;
+  const totalVolume = baseOrder + surfaceOrder;
+  const totalWeight = baseWeight + surfaceWeight;
+  const loads = Math.max(
+    1,
+    Math.max(
+      Math.ceil(totalVolume / (metric ? 10.7 : 14) - 1e-9),
+      Math.ceil(totalWeight / 20 - 1e-9),
+    ),
+  );
+  return {
+    areaFt2,
+    area: metric ? areaFt2 * M2_PER_FT2 : areaFt2,
+    baseNet,
+    surfaceNet,
+    baseOrder,
+    surfaceOrder,
+    baseWeight,
+    surfaceWeight,
+    totalVolume,
+    totalWeight,
+    loads,
+    compaction,
+  };
+};
+
+/**
+ * Gravel driveway cost: the two-layer tonnage priced by layer, plus extras and labour.
+ */
+export const gravelDrivewayCostEstimate = (values, system = "us") => {
+  const metric = system === "metric";
+  const lengthFt = toBase(num(values.length), "length", system);
+  const widthFt = toBase(num(values.width), "length", system);
+  const areaFt2 = lengthFt * widthFt;
+  const baseIn = toBase(num(values.baseDepth), "small", system);
+  const surfaceIn = toBase(num(values.surfaceDepth), "small", system);
+  const compaction = clamp(num(values.compaction, 0), 0, 50);
+  const factor = 1 + compaction / 100;
+  const baseOrderFt3 = ((areaFt2 * baseIn) / 12) * factor;
+  const surfaceOrderFt3 = ((areaFt2 * surfaceIn) / 12) * factor;
+  const baseTons = metric
+    ? ((baseOrderFt3 * CU_FT_TO_M3) * 2700 * LB_YD3_TO_KG_M3) / 1000
+    : ((baseOrderFt3 / CU_FT_PER_YD) * 2700) / LB_PER_SHORT_TON;
+  const surfaceTons = metric
+    ? ((surfaceOrderFt3 * CU_FT_TO_M3) * 2850 * LB_YD3_TO_KG_M3) / 1000
+    : ((surfaceOrderFt3 / CU_FT_PER_YD) * 2850) / LB_PER_SHORT_TON;
+  const baseCost = baseTons * num(values.basePricePerTon, 0);
+  const surfaceCost = surfaceTons * num(values.surfacePricePerTon, 0);
+  const material = baseCost + surfaceCost;
+  const delivery = num(values.delivery, 0);
+  const extras = num(values.extras, 0);
+  const labour = num(values.labour, 0);
+  const total = material + delivery + extras + labour;
+  const areaShown = metric ? areaFt2 * M2_PER_FT2 : areaFt2;
+  const perArea = areaShown > 0 ? total / areaShown : 0;
+  return {
+    areaFt2,
+    area: metric ? areaFt2 * M2_PER_FT2 : areaFt2,
+    baseTons,
+    surfaceTons,
+    baseCost,
+    surfaceCost,
+    material,
+    delivery,
+    extras,
+    labour,
+    total,
+    perArea,
+  };
+};
+
+/**
+ * Gravel for walkway: surface and optional base volumes, tonnage and bag count.
+ */
+export const gravelWalkwayEstimate = (values, system = "us") => {
+  const metric = system === "metric";
+  const lengthFt = toBase(num(values.length), "length", system);
+  const widthFt = toBase(num(values.width), "length", system);
+  const areaFt2 = lengthFt * widthFt;
+  const depthIn = toBase(num(values.depth), "small", system);
+  const baseIn = toBase(num(values.baseDepth, 0), "small", system);
+  const stone = str(values.stone, "57");
+  const density = WALKWAY_DENSITY_LB_YD3[stone] ?? 2850;
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const surfaceNetFt3 = (areaFt2 * depthIn) / 12;
+  const baseNetFt3 = baseIn > 0 ? (areaFt2 * baseIn) / 12 : 0;
+  const factor = 1 + waste / 100;
+  const surfaceNet = metric ? surfaceNetFt3 * CU_FT_TO_M3 : surfaceNetFt3 / CU_FT_PER_YD;
+  const baseNet = metric ? baseNetFt3 * CU_FT_TO_M3 : baseNetFt3 / CU_FT_PER_YD;
+  const surfaceOrder = surfaceNet * factor;
+  const baseOrder = baseNet * factor;
+  const surfaceTons = metric
+    ? (surfaceOrder * density * LB_YD3_TO_KG_M3) / 1000
+    : (surfaceOrder * density) / LB_PER_SHORT_TON;
+  const baseTons = metric
+    ? (baseOrder * 2700 * LB_YD3_TO_KG_M3) / 1000
+    : (baseOrder * 2700) / LB_PER_SHORT_TON;
+  const surfaceOrderFt3 = metric ? surfaceOrder / CU_FT_TO_M3 : surfaceOrder * CU_FT_PER_YD;
+  const bags = metric
+    ? ceilCount(surfaceOrder / (25 / 1600))
+    : ceilCount(surfaceOrderFt3 / 0.5);
+  return {
+    areaFt2,
+    area: metric ? areaFt2 * M2_PER_FT2 : areaFt2,
+    depthIn,
+    baseIn,
+    surfaceNet,
+    baseNet,
+    surfaceTons,
+    baseTons,
+    totalVolume: surfaceOrder + baseOrder,
+    bags,
+    waste,
+  };
+};
+
+/**
+ * Gravel cost: area + depth priced by the ton, cubic yard or square foot, plus tax.
+ * basis: "ton" | "yd3" | "sqft".
+ */
+export const gravelCostEstimate = (basis, values, system = "us") => {
+  const metric = system === "metric";
+  const stone = str(values.stone, "57");
+  const density = WIDE_GRAVEL_DENSITY_LB_YD3[stone] ?? 2850;
+  const areaFt2 = toBase(num(values.area), "area", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const volumeFt3 = (areaFt2 * depthIn) / 12;
+  const volume = metric ? volumeFt3 * CU_FT_TO_M3 : volumeFt3 / CU_FT_PER_YD;
+  const tons = metric
+    ? (volume * density * LB_YD3_TO_KG_M3) / 1000
+    : ((volumeFt3 / CU_FT_PER_YD) * density) / LB_PER_SHORT_TON;
+  const areaShown = metric ? areaFt2 * M2_PER_FT2 : areaFt2;
+  const rate = num(values.rate, 0);
+  const cost = basis === "ton" ? tons * rate : basis === "yd3" ? volume * rate : areaShown * rate;
+  const perTon = tons > 0 ? cost / tons : 0;
+  const perVol = volume > 0 ? cost / volume : 0;
+  const perArea = areaShown > 0 ? cost / areaShown : 0;
+  const delivery = num(values.delivery, 0);
+  const taxRate = clamp(num(values.taxRate, 0), 0, 30);
+  const tax = ((cost + delivery) * taxRate) / 100;
+  return {
+    area: areaShown,
+    volume,
+    tons,
+    cost,
+    perTon,
+    perVol,
+    perArea,
+    delivery,
+    taxRate,
+    tax,
+    total: cost + delivery + tax,
+  };
+};
+
+/**
+ * Mulch calculator: area + depth into cubic yards and bags by bag size.
+ */
+export const mulchEstimate = (values, system = "us") => {
+  const metric = system === "metric";
+  const lengthFt = toBase(num(values.length), "length", system);
+  const widthFt = toBase(num(values.width), "length", system);
+  const areaFt2 = lengthFt * widthFt;
+  const depthIn = toBase(num(values.depth), "small", system);
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const bagSize = str(values.bagSize, metric ? "50" : "2");
+  const bagFt3 = metric
+    ? Number(bagSize) / 28.316846592
+    : bagSize === "3"
+      ? 3
+      : 2;
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + waste / 100);
+  const netVolume = metric ? netFt3 * CU_FT_TO_M3 : netFt3 / CU_FT_PER_YD;
+  const orderVolume = metric ? orderFt3 * CU_FT_TO_M3 : orderFt3 / CU_FT_PER_YD;
+  const bags = ceilCount(orderFt3 / bagFt3);
+  const yardCoverage = metric
+    ? 1 / ((depthIn / 12) * FT_TO_M)
+    : CU_FT_PER_YD / (depthIn / 12);
+  const bagCoverage = metric
+    ? (bagFt3 * CU_FT_TO_M3) / ((depthIn / 12) * FT_TO_M)
+    : bagFt3 / (depthIn / 12);
+  return {
+    areaFt2,
+    area: metric ? areaFt2 * M2_PER_FT2 : areaFt2,
+    depthIn,
+    netVolume,
+    orderVolume,
+    bags,
+    bagSize,
+    bagsPerVol: metric ? 1 / (bagFt3 * CU_FT_TO_M3) : CU_FT_PER_YD / bagFt3,
+    yardCoverage,
+    bagCoverage,
+    waste,
+  };
+};
+
+/* ------------------------------------------------------------------ */
 /* Default examples printed on each page                              */
 /* ------------------------------------------------------------------ */
 
@@ -530,4 +850,114 @@ export const publishedExamples = {
       "Bags (80 lb)": `${r.bags} bags`,
     };
   },
+  "gravel-calculator": () => {
+    const r = gravelCalculatorEstimate({
+      shape: "rectangle",
+      length: 20,
+      width: 10,
+      depth: 4,
+      stone: "57",
+      waste: 10,
+      pricePerTon: "",
+    });
+    return {
+      Area: `${fmt(r.areaFt2)} ft²`,
+      "Gravel volume (net)": `${fmt(r.netVolume * 27, 1)} ft³ (${fmt(r.netVolume)} yd³)`,
+      "With 10% waste": `${fmt(r.orderVolume)} yd³`,
+      Weight: `${fmt(r.weightLb, 0)} lb (${fmt(r.weight)} short tons)`,
+      "Density used": `${fmt(r.densityLbYd3, 0)} lb/yd³`,
+      Coverage: `1 ton covers ${fmt(r.coverage, 0)} sq ft at 4 in`,
+    };
+  },
+  "gravel-yards": () => {
+    const r = gravelYardsEstimate("toTons", { yards: 5, stone: "57", densityMode: "default" });
+    return {
+      "Cubic yards": `${fmt(r.volume)} yd³`,
+      Weight: `${fmt(r.weight)} short tons`,
+      "Short tons per cubic yard": fmt(r.tonsPerVol),
+    };
+  },
+  "gravel-driveway-calculator": () => {
+    const r = gravelDrivewayEstimate({
+      length: 40,
+      width: 12,
+      baseDepth: 3,
+      surfaceDepth: 3,
+      compaction: 15,
+    });
+    return {
+      Area: `${fmt(r.areaFt2)} ft²`,
+      "Base volume (#304, net)": `${fmt(r.baseNet)} yd³`,
+      "Surface volume (#57, net)": `${fmt(r.surfaceNet)} yd³`,
+      "Total weight": `${fmt(r.totalWeight)} short tons`,
+      "Truck loads (14 yd³ / 20 t)": `${r.loads} load${r.loads === 1 ? "" : "s"}`,
+    };
+  },
+  "gravel-driveway-cost-calculator": () => {
+    const r = gravelDrivewayCostEstimate({
+      length: 40,
+      width: 12,
+      baseDepth: 3,
+      surfaceDepth: 3,
+      compaction: 15,
+      basePricePerTon: 22,
+      surfacePricePerTon: 28,
+      delivery: 150,
+      extras: 400,
+      labour: 1200,
+    });
+    return {
+      Total: `$${fmt(r.total)}`,
+      "Cost per sq ft": `$${fmt(r.perArea)} per sq ft`,
+    };
+  },
+  "gravel-for-walkway": () => {
+    const r = gravelWalkwayEstimate({
+      length: 30,
+      width: 3,
+      depth: 3,
+      baseDepth: 4,
+      stone: "57",
+      waste: 0,
+    });
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      "Surface volume (net)": `${fmt(r.surfaceNet)} yd³`,
+      "Bags (0.5 cu ft, surface)": `${r.bags} bags`,
+    };
+  },
+  "gravel-cost-calculator": () => {
+    const r = gravelCostEstimate("ton", {
+      area: 400,
+      depth: 4,
+      stone: "57",
+      rate: 30,
+      delivery: 150,
+      taxRate: 0,
+    });
+    return {
+      Area: `${fmt(r.area)} sq ft`,
+      Volume: `${fmt(r.volume)} yd³`,
+      Weight: `${fmt(r.tons)} short tons`,
+      "Material cost": `$${fmt(r.cost)}`,
+      "Price per yd³": `$${fmt(r.perVol)}`,
+      Total: `$${fmt(r.total)}`,
+    };
+  },
+  "mulch-calculator": () => {
+    const r = mulchEstimate({
+      length: 10,
+      width: 20,
+      depth: 3,
+      bagSize: "2",
+      waste: 10,
+    });
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      "Mulch volume (net)": `${fmt(r.netVolume)} yd³`,
+      "With 10% waste": `${fmt(r.orderVolume)} yd³`,
+      "Bags (2 cu ft)": `${r.bags} bags`,
+    };
+  },
+
 };
