@@ -5,6 +5,8 @@ import {
   LB_FT3_TO_KG_M3,
   cementEstimate,
   curbEstimate,
+  fillDirtEstimate,
+  grassSeedEstimate,
   gravelCalculatorEstimate,
   gravelCostEstimate,
   gravelDrivewayCostEstimate,
@@ -13,9 +15,15 @@ import {
   gravelYardsEstimate,
   mortarEstimate,
   mulchEstimate,
+  peaGravelApplicationDepth,
+  peaGravelEstimate,
   publishedExamples,
+  riverRockEstimate,
+  sandEstimate,
   slabThicknessEstimate,
+  sodEstimate,
   stoneEstimate,
+  topsoilEstimate,
   weightEstimate,
 } from "../src/material-tools.mjs";
 
@@ -395,6 +403,13 @@ describe("published default examples", () => {
     "gravel-for-walkway": ["Bags (0.5 cu ft, surface)", "45 bags"],
     "gravel-cost-calculator": ["Material cost", "$211.11"],
     "mulch-calculator": ["Bags (2 cu ft)", "28 bags"],
+    "grass-seed-calculator": ["Grass seed needed", "9.9 lb"],
+    "sod-calculator": ["Installed cost", "$717"],
+    "topsoil-calculator": ["Topsoil volume", "2.04 cu yd"],
+    "sand-calculator": ["50 lb bags", "35 bags"],
+    "pea-gravel-calculator": ["Weight in tons", "3.46 short tons"],
+    "river-rock-calculator": ["Weight", "2.31 short tons (4,630 lb)"],
+    "fill-dirt-calculator": ["Loose volume to order", "4.44 cu yd (120 cu ft)"],
   };
   for (const [key, [label, value]] of Object.entries(expected)) {
     it(`${key} prints ${label} = ${value} on load`, () => {
@@ -623,5 +638,315 @@ describe("mulch calculator", () => {
   it("3 cu ft bags and zero waste", () => {
     const r = mulchEstimate({ length: 10, width: 20, depth: 3, bagSize: "3", waste: 0 });
     assert.equal(r.bags, 17);
+  });
+});
+
+describe("grass seed calculator (batch 4)", () => {
+  it("US default 50 × 30 ft, fescue new lawn at 6 lb, 10% waste", () => {
+    const r = grassSeedEstimate(
+      "dims",
+      { length: 50, width: 30, rate: 6, bagSize: "50", waste: 10 },
+      "us",
+    );
+    close(r.areaFt2, "1500");
+    close(r.seedLb, "9.9");
+    assert.equal(r.bags, 1);
+    close(r.coverageFt2, "8333", 0);
+  });
+
+  it("metric area tab 135 m², 2.93 kg per 100 m², 25 kg bags", () => {
+    const r = grassSeedEstimate(
+      "area",
+      { area: 135, rate: 2.93, bagSize: "25", waste: 10 },
+      "metric",
+    );
+    close(r.areaM2, "135");
+    close(r.seedKg, "4.35");
+    assert.equal(r.bags, 1);
+    close(r.coverageM2, "853", 0);
+  });
+
+  it("zero waste and 5 lb bags round up on the total", () => {
+    const r = grassSeedEstimate(
+      "area",
+      { area: 1000, rate: 6, bagSize: "5", waste: 0 },
+      "us",
+    );
+    close(r.seedLb, "6");
+    assert.equal(r.bags, 2);
+    close(r.coverageFt2, "833", 0);
+  });
+});
+
+describe("sod calculator (batch 4)", () => {
+  it("US default rectangle 40 × 30 ft with 5% waste", () => {
+    const r = sodEstimate(
+      "rect",
+      {
+        length: 40,
+        width: 30,
+        rollSize: "10",
+        palletSize: "450",
+        waste: 5,
+        price: 0.45,
+        labor: 0,
+        delivery: 150,
+      },
+      "us",
+    );
+    close(r.sodArea, "1260");
+    assert.equal(r.rolls, 126);
+    assert.equal(r.pallets, 3);
+    close(r.material, "567");
+    close(r.installed, "717");
+  });
+
+  it("circle and triangle shapes", () => {
+    const circle = sodEstimate(
+      "circle",
+      { diameter: 20, rollSize: "10", palletSize: "450", waste: 5, price: 0.45, delivery: 150 },
+      "us",
+    );
+    close(circle.areaFt2, "314.16");
+    close(circle.sodArea, "329.87");
+    assert.equal(circle.rolls, 33);
+
+    const triangle = sodEstimate(
+      "triangle",
+      { base: 30, height: 20, rollSize: "10", palletSize: "450", waste: 5, price: 0.45, delivery: 150 },
+      "us",
+    );
+    close(triangle.sodArea, "315");
+    assert.equal(triangle.rolls, 32);
+  });
+
+  it("metric uses 1 m² rolls and 40 m² pallets; labour adds to installed cost", () => {
+    const metric = sodEstimate(
+      "rect",
+      {
+        length: 12,
+        width: 9,
+        rollSize: "1",
+        palletSize: "40",
+        waste: 5,
+        price: 4.84,
+        labor: 0,
+        delivery: 150,
+      },
+      "metric",
+    );
+    close(metric.sodArea, "113.4");
+    assert.equal(metric.rolls, 114);
+    assert.equal(metric.pallets, 3);
+    close(metric.material, "548.86");
+
+    const withLabor = sodEstimate(
+      "rect",
+      { length: 40, width: 30, rollSize: "10", palletSize: "450", waste: 5, price: 0.45, labor: 0.9, delivery: 150 },
+      "us",
+    );
+    close(withLabor.installed, "1851");
+  });
+});
+
+describe("topsoil calculator (batch 4)", () => {
+  it("US default 10 × 10 ft at 6 in, screened, 10% compaction, 40 lb bags", () => {
+    const r = topsoilEstimate(
+      "dims",
+      { length: 10, width: 10, depth: 6, material: "screened", compaction: 10, bagSize: "40lb", deliveredPrice: 0 },
+      "us",
+    );
+    close(r.orderFt3, "55");
+    close(r.orderYd3, "2.04");
+    assert.equal(r.bags, 74);
+    close(r.weightLb, "4909.96");
+  });
+
+  it("metric 3 × 3 m at 150 mm, 50 L bags", () => {
+    const r = topsoilEstimate(
+      "dims",
+      { length: 3, width: 3, depth: 150, material: "screened", compaction: 10, bagSize: "50l", deliveredPrice: 0 },
+      "metric",
+    );
+    close(r.areaFt2, "96.88");
+    close(r.orderM3, "1.485", 3);
+    assert.equal(r.bags, 30);
+    close(r.weightKg, "2124", 0);
+  });
+
+  it("2 cu ft bags and a delivered price", () => {
+    const bags = topsoilEstimate(
+      "area",
+      { area: 100, depth: 6, material: "screened", compaction: 10, bagSize: "2cuft" },
+      "us",
+    );
+    assert.equal(bags.bags, 28);
+
+    const priced = topsoilEstimate(
+      "area",
+      { area: 100, depth: 6, material: "screened", compaction: 10, bagSize: "40lb", deliveredPrice: 40 },
+      "us",
+    );
+    close(priced.cost, "81.48");
+  });
+});
+
+describe("sand calculator (batch 4)", () => {
+  it("US default 20 × 10 ft at 1 in, masonry sand, 5% waste", () => {
+    const r = sandEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 1, sandType: "masonry", waste: 5, bagSize: "50lb" },
+      "us",
+    );
+    close(r.netYd3, "0.62");
+    close(r.weightLb, "1666.67");
+    close(r.tons, "0.83");
+    assert.equal(r.bags, 35);
+    assert.equal(r.densityLbFt3, 100);
+  });
+
+  it("wet sand changes the weight only", () => {
+    const r = sandEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 1, sandType: "wet", waste: 5, bagSize: "50lb" },
+      "us",
+    );
+    assert.equal(r.densityLbFt3, 115);
+    close(r.weightLb, "1916.67");
+    close(r.tons, "0.96");
+  });
+
+  it("metric 18 m² at 25 mm with 15 L bags", () => {
+    const r = sandEstimate(
+      "area",
+      { area: 18, depth: 25, sandType: "masonry", waste: 5, bagSize: "15l" },
+      "metric",
+    );
+    close(r.netM3, "0.45");
+    close(r.weightKg, "721", 0);
+    assert.equal(r.bags, 32);
+  });
+});
+
+describe("pea gravel calculator (batch 4)", () => {
+  it("US default 40 × 10 ft at 2 in, ⅝ in stone, 10% waste", () => {
+    const r = peaGravelEstimate(
+      "dims",
+      { length: 40, width: 10, depth: 2, stoneSize: "5/8", waste: 10, bagSize: "0.5" },
+      "us",
+    );
+    close(r.netYd3, "2.47");
+    close(r.tons, "3.46");
+    close(r.coverageFt2, "116", 0);
+    assert.equal(r.bags, 147);
+  });
+
+  it("application presets set the depth in each unit system", () => {
+    assert.equal(peaGravelApplicationDepth("driveway", "us"), 3);
+    assert.equal(peaGravelApplicationDepth("driveway", "metric"), 75);
+    assert.equal(peaGravelApplicationDepth("play", "metric"), 225);
+    assert.equal(peaGravelApplicationDepth("drycreek", "us"), 3);
+  });
+
+  it("metric 36 m² at 50 mm with 15 L bags", () => {
+    const r = peaGravelEstimate(
+      "area",
+      { area: 36, depth: 50, stoneSize: "5/8", waste: 10, bagSize: "15l" },
+      "metric",
+    );
+    close(r.netM3, "1.80", 3);
+    close(r.tonnes, "2.99");
+    close(r.coverageM2, "12", 0);
+    assert.equal(r.bags, 132);
+  });
+});
+
+describe("river rock calculator (batch 4)", () => {
+  it("US default 20 × 10 ft at 3 in, 1½–3 in rock, 10% waste", () => {
+    const r = riverRockEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 3, rockSize: "1.5", waste: 10, bagSize: "0.5" },
+      "us",
+    );
+    close(r.netYd3, "1.85");
+    close(r.tons, "2.31");
+    close(r.weightLb, "4629.63");
+    close(r.coverageFt2, "86", 0);
+    assert.equal(r.bags, 110);
+  });
+
+  it("larger rock lowers tons per yard", () => {
+    const r = riverRockEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 3, rockSize: "3", waste: 10, bagSize: "0.5" },
+      "us",
+    );
+    close(r.tons, "2.13");
+    close(r.coverageFt2, "94", 0);
+    assert.equal(r.densityLbYd3, 2300);
+  });
+
+  it("bulk 1-ton bags count by weight, not volume", () => {
+    const r = riverRockEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 3, rockSize: "1.5", waste: 10, bagSize: "bulk" },
+      "us",
+    );
+    assert.equal(r.isBulk, true);
+    assert.equal(r.bags, 3);
+  });
+
+  it("metric 18 m² at 75 mm with 15 L bags", () => {
+    const r = riverRockEstimate(
+      "area",
+      { area: 18, depth: 75, rockSize: "1.5", waste: 10, bagSize: "15l" },
+      "metric",
+    );
+    close(r.netM3, "1.35", 3);
+    close(r.tonnes, "2.00");
+    assert.equal(r.bags, 99);
+  });
+});
+
+describe("fill dirt calculator (batch 4)", () => {
+  it("US default 200 sq ft at 6 in, 20% compaction, 10 cu yd load", () => {
+    const r = fillDirtEstimate(
+      "dims",
+      { length: 20, width: 10, depth: 6, material: "fill", compaction: 20, loadSize: "10" },
+      "us",
+    );
+    close(r.compactedYd3, "3.70");
+    close(r.looseYd3, "4.44");
+    close(r.looseFt3, "120");
+    close(r.tons, "5.33");
+    assert.equal(r.loads, 1);
+  });
+
+  it("material density changes tons; load size changes truckloads", () => {
+    const topsoil = fillDirtEstimate(
+      "area",
+      { area: 200, depth: 6, material: "topsoil", compaction: 20, loadSize: "10" },
+      "us",
+    );
+    close(topsoil.tons, "4.67");
+
+    const small = fillDirtEstimate(
+      "dims",
+      { length: 40, width: 20, depth: 6, material: "fill", compaction: 20, loadSize: "6" },
+      "us",
+    );
+    assert.equal(small.loads, 3);
+  });
+
+  it("metric 18 m² at 150 mm with 7.5 m³ loads", () => {
+    const r = fillDirtEstimate(
+      "dims",
+      { length: 6, width: 3, depth: 150, material: "fill", compaction: 20, loadSize: "7.5" },
+      "metric",
+    );
+    close(r.compactedM3, "2.7");
+    close(r.looseM3, "3.24");
+    close(r.tonnes, "4.61");
+    assert.equal(r.loads, 1);
   });
 });

@@ -841,3 +841,191 @@ Limitations:
 - Depths for playground use must follow the product's published fall-height chart.
 
 Sources: `nist-sp811`, `pca-basics`
+
+
+## [Grass Seed Calculator](https://buildcalcs.io/landscaping/grass-seed-calculator) — `/landscaping/grass-seed-calculator`
+
+Tabs: `length × width` / `total square feet` (metric: total square metres). Grass type and job (new lawn / overseeding) set the species rate; the rate field stays editable so a bag label can override it.
+
+Formulas:
+
+- **Seed weight**: `seed(lb) = area(ft²) / 1,000 × rate(lb per 1,000 ft²) × (1 + waste)`
+- **Bag count**: `bags = ceil(seed(lb) / bag(lb))`
+- **Coverage per bag**: `coverage(ft²) = bag(lb) / rate(lb per 1,000 ft²) × 1,000`
+
+Assumptions:
+
+- 1 acre = 43,560 ft²; 1 lb = 0.4536 kg; 1 lb per 1,000 ft² = 0.488242 kg per 100 m² (NIST SP 811).
+- Species rates (lb per 1,000 ft², new / overseeding): Kentucky bluegrass 2.5 / 1.25, tall fescue 6 / 3, perennial ryegrass 6 / 2.5, fine fescue 4.5 / 2.5, Bermudagrass 1.25 / 0.75, zoysia 1.5 / 0.75, centipede 0.375 / 0.25 — mid-range label values for uncoated seed.
+- The waste allowance defaults to 10% (range 0–30%) and is applied to total weight before bag rounding.
+- Coated seed needs 1.5–2× the uncoated weight for the same coverage.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Rates vary by cultivar, region and irrigation; the label always wins.
+- The tool does not judge germination percentage, soil temperature or climate suitability.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Sod Calculator](https://buildcalcs.io/landscaping/sod-calculator) — `/landscaping/sod-calculator`
+
+Tabs: `rectangle` / `circle` / `triangle` / `total square feet`. Area is converted to square feet (or m²), the waste allowance is applied, then pieces and pallets are rounded up.
+
+Formulas:
+
+- **Sod area**: `sod_area = area × (1 + waste)`
+- **Rolls and pallets**: `rolls = ceil(sod_area / roll_area); pallets = ceil(sod_area / pallet_area)`
+- **Costs**: `material cost = sod_area × price per ft²; installed = sod_area × (price + labor) + delivery`
+
+Assumptions:
+
+- 1 acre = 43,560 ft²; 1 sq yd = 9 ft²; 1 m² = 10.7639 ft² (NIST SP 811).
+- Default roll 10 sq ft (2.5 × 4 ft), default pallet 450 sq ft; metric rolls are 1 m² and pallets 40 m².
+- Waste defaults to 5% (range 0–20%).
+- Pallet weight 1,500–2,500 lb (0.7–1.1 t), used only for the delivery line.
+- Prices are editable defaults, not live quotes.
+
+Limitations:
+
+- Quantity and budget estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Roll and pallet sizes are supplier-specific; area is treated as flat and simple in shape.
+- Soil prep, old lawn removal and irrigation are excluded; the tool does not judge soil quality, drainage or species suitability.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Topsoil Calculator](https://buildcalcs.io/landscaping/topsoil-calculator) — `/landscaping/topsoil-calculator`
+
+Tabs: `length × width` / `total square feet`. Volume is area × depth with depth converted to feet; cubic feet, cubic yards or cubic metres and bags derive from the same volume, with the compaction allowance applied before rounding.
+
+Formulas:
+
+- **Volume**: `cu_yd = area(ft²) × depth(in) / 12 / 27; cu_ft = area(ft²) × depth(in) / 12`
+- **Order volume with allowance**: `order = net × (1 + compaction allowance)`
+- **Bags and weight**: `bags = ceil(order(ft³) / bag volume(ft³)); weight = order(ft³) × density(lb/ft³)`
+
+Assumptions:
+
+- 1 cu yd = 27 cu ft = 0.7646 m³; 1 in = 25.4 mm (NIST SP 811).
+- Bag volumes: 40 lb ≈ 0.75 cu ft, 1 cu ft bag = 1.00, 2 cu ft bag = 2.00; metric 25 L / 50 L / 70 L.
+- Densities: screened topsoil 1,430 kg/m³, topsoil-compost blend 1,400 kg/m³, fill dirt 1,600 kg/m³.
+- Bulk density 2,200–2,600 lb per cubic yard, used only for the weight line.
+- The allowance defaults to 10% (range 0–30%) and is applied to volume, not to depth.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture, organic content and screening change weight and settled volume, so deliveries vary by load.
+- The tool does not test soil quality, pH or drainage, and does not decide whether your subsoil needs amendment.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Sand Calculator](https://buildcalcs.io/landscaping/sand-calculator) — `/landscaping/sand-calculator`
+
+Tabs: `length × width` / `total square feet`. Sand type sets a density (or a custom density is entered); bags use the selected bag size, and joints are deliberately left out.
+
+Formulas:
+
+- **Volume**: `cu_yd = area(ft²) × depth(in) / 12 / 27; cu_ft = cu_yd × 27`
+- **Weight and tons**: `tons = cu_yd × density(lb/ft³) × 27 / 2,000`
+- **Bags**: `bags = ceil(cu_ft × (1 + waste) / bag volume(ft³))`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet = 0.7646 m³; 1 short ton = 2,000 lb (NIST SP 811).
+- Dry sand density 100 lb/ft³ (1,600 kg/m³); wet sand 115 lb/ft³ (2,900–3,100 lb/cu yd).
+- 50 lb bag = 0.5 cu ft; 60 lb bag = 0.6 cu ft; metric 15 L / 20 L / 30 L.
+- The waste allowance defaults to 5% (range 0–30%) and is applied to volume before bag rounding.
+- Joint sand is not calculated from the bedding volume — it uses the bag-per-area figure (roughly one 50 lb bag per 80–100 sq ft).
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Moisture content changes weight by up to 15%, and gradation changes how sand compacts.
+- The tool does not design a pavement section, check drainage or calculate the aggregate base layer.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Pea Gravel Calculator](https://buildcalcs.io/landscaping/pea-gravel-calculator) — `/landscaping/pea-gravel-calculator`
+
+Tabs: `length × width` / `total square feet`. Application presets set the depth (path 2 in, driveway 3 in, beds 2 in, play area 9 in, dry creek 3 in); stone size drives the density.
+
+Formulas:
+
+- **Volume**: `cu_yd = area(ft²) × depth(in) / 12 / 27`
+- **Tons and bags**: `tons = cu_yd × tons per cu yd; bags = ceil(cu_ft × (1 + waste) / bag volume(ft³))`
+- **Coverage per ton**: `coverage per ton = 324 / depth(in) / 1.4`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet = 0.7646 m³; 1 short ton = 2,000 lb (NIST SP 811).
+- Stone sizes: ⅜ in 1.35 short tons per cubic yard, ½ in 1.40, ⅝ in 1.40 — about 105 lb/ft³ (1,680 kg/m³), dry.
+- 0.5 cu ft bag = 1.0 cu ft per two bags; the form uses 0.5 cu ft for the standard 50 lb bag; metric 15 L / 30 L.
+- The waste allowance defaults to 10% (range 0–30%) and is applied to volume before bag rounding.
+- Coverage figures are loose spread depth over a flat surface.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Density varies with moisture and gradation, so a supplier's weighed tonnage is the authority.
+- The tool does not design a driveway section, check drainage or rate fall protection for a specific play structure.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [River Rock Calculator](https://buildcalcs.io/landscaping/river-rock-calculator) — `/landscaping/river-rock-calculator`
+
+Tabs: `length × width` / `total square feet`. Rock size sets the density; volume comes from area × depth, and tons, bags and coverage per ton derive from that volume with one waste allowance.
+
+Formulas:
+
+- **Volume**: `cu_yd = area(ft²) × depth(in) / 12 / 27`
+- **Tons**: `tons = cu_yd × density(short tons per cu yd)`
+- **Bags**: `bags = ceil(cu_ft × (1 + waste) / bag volume(ft³))`; bulk 1-ton bags count `ceil(tons × (1 + waste))`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet = 0.7646 m³; 1 short ton = 2,000 lb (NIST SP 811).
+- Densities by rock size: ¾–1½ in 1.30 short tons per cu yd, 1½–3 in 1.25, 3–5 in 1.15, 5–8 in cobble 1.05.
+- 0.5 cu ft bag = 54 bags per cubic yard; 1-ton bulk bag = about 0.8 cu yd; metric 15 L / 30 L.
+- Waste allowance defaults to 10% (range 0–30%) for decorative beds and dry creeks.
+- Depth is the finished spread depth.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Rock shape, moisture and how tightly the stones nest move the tons-per-yard figure by up to 10%.
+- The tool does not size a retaining structure, design drainage, or calculate how much stone a slope will hold.
+
+Sources: `nist-sp811`, `pca-basics`
+
+
+## [Fill Dirt Calculator](https://buildcalcs.io/landscaping/fill-dirt-calculator) — `/landscaping/fill-dirt-calculator`
+
+Tabs: `length × width` / `total square feet`. Volume comes from area × depth; the compaction allowance converts compacted volume to loose yards, and tons and loads derive from the loose figure.
+
+Formulas:
+
+- **Compacted volume**: `cu_yd = area(ft²) × depth(in) / 12 / 27`
+- **Loose yards to order**: `loose = compacted × (1 + compaction allowance)`
+- **Tons and loads**: `tons = loose × density(short tons per cu yd); loads = ceil(loose / load size)`
+
+Assumptions:
+
+- 1 cubic yard = 27 cubic feet = 0.7646 m³; 1 short ton = 2,000 lb (NIST SP 811).
+- Compaction allowance defaults to 20% (range 0–40%; typical subsoil 15–25%).
+- Densities: fill dirt 2,400 lb/cu yd (1.2 short tons), topsoil 2,100 lb/cu yd (1.05), screened fill 2,600 lb/cu yd (1.3).
+- Load sizes: 6–8 cu yd trailer, 10–14 cu yd standard dump, 20 cu yd tandem; metric 5 / 7.5 / 10 / 15 m³.
+- Volume assumes a level, uncompacted surface with vertical sides; sloped or battered fills need more.
+
+Limitations:
+
+- Quantity estimates only — not structural design, code compliance, or a substitute for an engineer.
+- Soil type, moisture at delivery and how well each lift is compacted all move the allowance by several percent.
+- The tool does not test bearing capacity, design a retaining wall, or account for unsuitable soil found in the excavation.
+
+Sources: `nist-sp811`, `pca-basics`

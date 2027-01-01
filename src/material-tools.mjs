@@ -741,6 +741,414 @@ export const mulchEstimate = (values, system = "us") => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Landscaping materials (batch 4): grass seed, sod, topsoil, sand,   */
+/* pea gravel, river rock, fill dirt                                   */
+/* ------------------------------------------------------------------ */
+
+/** 1 lb per 1,000 ft² = 0.488242... kg per 100 m² */
+export const KG_PER_100M2_PER_LB_PER_1000FT2 = LB_TO_KG / (10 * M2_PER_FT2);
+
+export const GRASS_RATES_LB_1000FT2 = {
+  kentucky: { new: 2.5, over: 1.25 },
+  fescue: { new: 6, over: 3 },
+  ryegrass: { new: 6, over: 2.5 },
+  fine: { new: 4.5, over: 2.5 },
+  bermuda: { new: 1.25, over: 0.75 },
+  zoysia: { new: 1.5, over: 0.75 },
+  centipede: { new: 0.375, over: 0.25 },
+};
+
+export const grassSeedEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const rateDisplay = num(values.rate, metric ? 2.93 : 6);
+  const rateLb = metric ? rateDisplay / KG_PER_100M2_PER_LB_PER_1000FT2 : rateDisplay;
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const seedLb = (areaFt2 / 1000) * rateLb * (1 + waste / 100);
+  const bagAmount = num(values.bagSize, metric ? 25 : 50);
+  const bagLb = metric ? bagAmount / LB_TO_KG : bagAmount;
+  const bags = ceilCount(seedLb / bagLb);
+  const coverageFt2 = (bagLb / rateLb) * 1000;
+  return {
+    areaFt2,
+    areaM2: areaFt2 * M2_PER_FT2,
+    rateLb,
+    rateDisplay,
+    waste,
+    seedLb,
+    seedKg: seedLb * LB_TO_KG,
+    bagAmount,
+    bagLabel: `${bagAmount} ${metric ? "kg" : "lb"}`,
+    bags,
+    coverageFt2,
+    coverageM2: coverageFt2 * M2_PER_FT2,
+  };
+};
+
+const SOD_ROLL_SQFT = { "10": 10, "9": 9, "5": 5, "100": 100 };
+const SOD_ROLL_M2 = { "1": 1, "0.9": 0.9, "0.5": 0.5, "10": 10 };
+const SOD_PALLET_SQFT = { "450": 450, "400": 400, "500": 500 };
+const SOD_PALLET_M2 = { "40": 40, "35": 35, "50": 50 };
+
+export const sodEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "circle"
+      ? Math.PI * (toBase(num(values.diameter), "length", system) / 2) ** 2
+      : tab === "triangle"
+        ? (toBase(num(values.base), "length", system) *
+            toBase(num(values.height), "length", system)) /
+          2
+        : tab === "area"
+          ? toBase(num(values.area), "area", system)
+          : toBase(num(values.length), "length", system) *
+            toBase(num(values.width), "length", system);
+  const waste = clamp(num(values.waste, 0), 0, 20);
+  const area = metric ? areaFt2 * M2_PER_FT2 : areaFt2;
+  const sodArea = area * (1 + waste / 100);
+  const rollValue = String(values.rollSize ?? (metric ? "1" : "10"));
+  const palletValue = String(values.palletSize ?? (metric ? "40" : "450"));
+  const rollArea = metric
+    ? (SOD_ROLL_M2[rollValue] ?? 1)
+    : (SOD_ROLL_SQFT[rollValue] ?? 10);
+  const palletArea = metric
+    ? (SOD_PALLET_M2[palletValue] ?? 40)
+    : (SOD_PALLET_SQFT[palletValue] ?? 450);
+  const rolls = ceilCount(sodArea / rollArea);
+  const pallets = ceilCount(sodArea / palletArea);
+  const price = num(values.price, 0);
+  const labor = num(values.labor, 0);
+  const delivery = num(values.delivery, 0);
+  return {
+    areaFt2,
+    area,
+    waste,
+    sodArea,
+    rollArea,
+    palletArea,
+    rolls,
+    pallets,
+    price,
+    labor,
+    delivery,
+    material: sodArea * price,
+    installed: sodArea * (price + labor) + delivery,
+  };
+};
+
+const TOPSOIL_DENSITY_KG_M3 = { screened: 1430, blend: 1400, fill: 1600 };
+const TOPSOIL_BAG_FT3 = {
+  "40lb": 0.75,
+  "1cuft": 1,
+  "2cuft": 2,
+  "25l": 25 / L_PER_FT3,
+  "50l": 50 / L_PER_FT3,
+  "70l": 70 / L_PER_FT3,
+};
+
+export const topsoilEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const material = str(values.material, "screened");
+  const densityLbFt3 =
+    material === "custom"
+      ? metric
+        ? num(values.customDensity, 1400) / LB_FT3_TO_KG_M3
+        : num(values.customDensity, 90)
+      : (TOPSOIL_DENSITY_KG_M3[material] ?? 1430) / LB_FT3_TO_KG_M3;
+  const allowance = clamp(num(values.compaction, 0), 0, 30);
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + allowance / 100);
+  const orderYd3 = orderFt3 / CU_FT_PER_YD;
+  const orderM3 = orderFt3 * CU_FT_TO_M3;
+  const bagKey = str(values.bagSize, metric ? "50l" : "40lb");
+  const bagFt3 = TOPSOIL_BAG_FT3[bagKey] ?? (metric ? 50 / L_PER_FT3 : 0.75);
+  const bags = ceilCount(orderFt3 / bagFt3);
+  const price = num(values.deliveredPrice, 0);
+  const weightLb = orderFt3 * densityLbFt3;
+  return {
+    areaFt2,
+    depthIn,
+    netFt3,
+    orderFt3,
+    orderYd3,
+    orderM3,
+    allowance,
+    bags,
+    bagKey,
+    weightLb,
+    weightKg: weightLb * LB_TO_KG,
+    densityLbFt3,
+    densityKgM3: densityLbFt3 * LB_FT3_TO_KG_M3,
+    price,
+    cost: metric ? orderM3 * price : orderYd3 * price,
+  };
+};
+
+const SAND_DENSITY_LB_FT3 = { masonry: 100, silica: 95, play: 90, wet: 115 };
+const SAND_BAG_FT3 = {
+  "50lb": 0.5,
+  "60lb": 0.6,
+  "1cuft": 1,
+  "15l": 15 / L_PER_FT3,
+  "20l": 20 / L_PER_FT3,
+  "30l": 30 / L_PER_FT3,
+};
+
+export const sandEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const sandType = str(values.sandType, "masonry");
+  const densityLbFt3 =
+    sandType === "custom"
+      ? metric
+        ? num(values.customDensity, 1600) / LB_FT3_TO_KG_M3
+        : num(values.customDensity, 100)
+      : (SAND_DENSITY_LB_FT3[sandType] ?? 100);
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + waste / 100);
+  const weightLb = netFt3 * densityLbFt3;
+  const bagKey = str(values.bagSize, metric ? "15l" : "50lb");
+  const bagFt3 = SAND_BAG_FT3[bagKey] ?? (metric ? 15 / L_PER_FT3 : 0.5);
+  const bags = ceilCount(orderFt3 / bagFt3);
+  return {
+    areaFt2,
+    depthIn,
+    netFt3,
+    orderFt3,
+    netYd3: netFt3 / CU_FT_PER_YD,
+    netM3: netFt3 * CU_FT_TO_M3,
+    weightLb,
+    weightKg: weightLb * LB_TO_KG,
+    tons: weightLb / LB_PER_SHORT_TON,
+    tonnes: (weightLb * LB_TO_KG) / 1000,
+    densityLbFt3,
+    densityKgM3: densityLbFt3 * LB_FT3_TO_KG_M3,
+    bags,
+    bagKey,
+    waste,
+  };
+};
+
+const PEA_STONE_TONS_PER_YD3 = { "3/8": 1.35, "1/2": 1.4, "5/8": 1.4 };
+const PEA_BAG_FT3 = {
+  "0.5": 0.5,
+  "1": 1,
+  "15l": 15 / L_PER_FT3,
+  "30l": 30 / L_PER_FT3,
+};
+const PEA_APPLICATION_DEPTH = {
+  path: { us: 2, metric: 50 },
+  driveway: { us: 3, metric: 75 },
+  beds: { us: 2, metric: 50 },
+  play: { us: 9, metric: 225 },
+  drycreek: { us: 3, metric: 75 },
+};
+
+export const peaGravelApplicationDepth = (application, system = "us") => {
+  const depths = PEA_APPLICATION_DEPTH[application];
+  return depths ? (system === "metric" ? depths.metric : depths.us) : undefined;
+};
+
+export const peaGravelEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const stoneSize = str(values.stoneSize, "5/8");
+  const tonsPerYd3 =
+    stoneSize === "custom"
+      ? (metric
+          ? num(values.customDensity, 1661) / LB_YD3_TO_KG_M3
+          : num(values.customDensity, 2800)) / LB_PER_SHORT_TON
+      : (PEA_STONE_TONS_PER_YD3[stoneSize] ?? 1.4);
+  const densityLbYd3 = tonsPerYd3 * LB_PER_SHORT_TON;
+  const densityKgM3 = densityLbYd3 * LB_YD3_TO_KG_M3;
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + waste / 100);
+  const netYd3 = netFt3 / CU_FT_PER_YD;
+  const netM3 = netFt3 * CU_FT_TO_M3;
+  const tons = netYd3 * tonsPerYd3;
+  const weightLb = tons * LB_PER_SHORT_TON;
+  const weightKg = weightLb * LB_TO_KG;
+  const coverageFt2 = ((LB_PER_SHORT_TON / densityLbYd3) * CU_FT_PER_YD * 12) / depthIn;
+  const coverageM2 = 1000 / densityKgM3 / (depthIn * 0.0254);
+  const bagKey = str(values.bagSize, metric ? "15l" : "0.5");
+  const bagFt3 = PEA_BAG_FT3[bagKey] ?? (metric ? 15 / L_PER_FT3 : 0.5);
+  const bags = ceilCount(orderFt3 / bagFt3);
+  return {
+    areaFt2,
+    depthIn,
+    netFt3,
+    orderFt3,
+    netYd3,
+    netM3,
+    tons,
+    tonnes: weightKg / 1000,
+    weightLb,
+    weightKg,
+    tonsPerYd3,
+    densityLbYd3,
+    densityKgM3,
+    coverageFt2,
+    coverageM2,
+    bags,
+    bagKey,
+    waste,
+  };
+};
+
+const RIVER_ROCK_DENSITY_LB_YD3 = {
+  "3/4": 2600,
+  "1.5": 2500,
+  "3": 2300,
+  "5": 2100,
+};
+const RIVER_BAG_FT3 = {
+  "0.5": 0.5,
+  "1": 1,
+  "15l": 15 / L_PER_FT3,
+  "30l": 30 / L_PER_FT3,
+};
+
+export const riverRockEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const rockSize = str(values.rockSize, "1.5");
+  const densityLbYd3 =
+    rockSize === "custom"
+      ? metric
+        ? num(values.customDensity, 1483) / LB_YD3_TO_KG_M3
+        : num(values.customDensity, 2500)
+      : (RIVER_ROCK_DENSITY_LB_YD3[rockSize] ?? 2500);
+  const densityKgM3 = densityLbYd3 * LB_YD3_TO_KG_M3;
+  const waste = clamp(num(values.waste, 0), 0, 30);
+  const netFt3 = (areaFt2 * depthIn) / 12;
+  const orderFt3 = netFt3 * (1 + waste / 100);
+  const netYd3 = netFt3 / CU_FT_PER_YD;
+  const netM3 = netFt3 * CU_FT_TO_M3;
+  const weightLb = netYd3 * densityLbYd3;
+  const tons = weightLb / LB_PER_SHORT_TON;
+  const tonnes = tons * TONNE_PER_SHORT_TON;
+  const coverageFt2 = ((LB_PER_SHORT_TON / densityLbYd3) * CU_FT_PER_YD * 12) / depthIn;
+  const coverageM2 = 1000 / densityKgM3 / (depthIn * 0.0254);
+  const bagKey = str(values.bagSize, metric ? "15l" : "0.5");
+  const isBulk = bagKey === "bulk";
+  const bags = isBulk
+    ? ceilCount((metric ? tonnes : tons) * (1 + waste / 100))
+    : ceilCount(
+        orderFt3 / (RIVER_BAG_FT3[bagKey] ?? (metric ? 15 / L_PER_FT3 : 0.5)),
+      );
+  return {
+    areaFt2,
+    depthIn,
+    netFt3,
+    orderFt3,
+    netYd3,
+    netM3,
+    weightLb,
+    tons,
+    tonnes,
+    weightKg: weightLb * LB_TO_KG,
+    densityLbYd3,
+    densityKgM3,
+    coverageFt2,
+    coverageM2,
+    bags,
+    bagKey,
+    isBulk,
+    waste,
+  };
+};
+
+const FILL_DENSITY_LB_YD3 = { fill: 2400, topsoil: 2100, screened: 2600 };
+const FILL_LOAD_VALUE = {
+  us: { "6": 6, "10": 10, "14": 14, "20": 20 },
+  metric: { "5": 5, "7.5": 7.5, "10": 10, "15": 15 },
+};
+
+export const fillDirtEstimate = (tab, values, system = "us") => {
+  const metric = system === "metric";
+  const areaFt2 =
+    tab === "area"
+      ? toBase(num(values.area), "area", system)
+      : toBase(num(values.length), "length", system) *
+        toBase(num(values.width), "length", system);
+  const depthIn = toBase(num(values.depth), "small", system);
+  const material = str(values.material, "fill");
+  const densityLbYd3 =
+    material === "custom"
+      ? metric
+        ? num(values.customDensity, 1424) / LB_YD3_TO_KG_M3
+        : num(values.customDensity, 2400)
+      : (FILL_DENSITY_LB_YD3[material] ?? 2400);
+  const densityKgM3 = densityLbYd3 * LB_YD3_TO_KG_M3;
+  const allowance = clamp(num(values.compaction, 0), 0, 40);
+  const compactedFt3 = (areaFt2 * depthIn) / 12;
+  const compactedYd3 = compactedFt3 / CU_FT_PER_YD;
+  const compactedM3 = compactedFt3 * CU_FT_TO_M3;
+  const factor = 1 + allowance / 100;
+  const looseFt3 = compactedFt3 * factor;
+  const looseYd3 = compactedYd3 * factor;
+  const looseM3 = compactedM3 * factor;
+  const weightLb = looseYd3 * densityLbYd3;
+  const tons = weightLb / LB_PER_SHORT_TON;
+  const weightKg = looseM3 * densityKgM3;
+  const loadKey = str(values.loadSize, metric ? "7.5" : "10");
+  const loadValue =
+    (FILL_LOAD_VALUE[system] ?? FILL_LOAD_VALUE.us)[loadKey] ??
+    (metric ? 7.5 : 10);
+  const loads = Math.max(
+    1,
+    ceilCount(metric ? looseM3 / loadValue : looseYd3 / loadValue),
+  );
+  return {
+    areaFt2,
+    depthIn,
+    compactedFt3,
+    compactedYd3,
+    compactedM3,
+    looseFt3,
+    looseYd3,
+    looseM3,
+    weightLb,
+    tons,
+    weightKg,
+    tonnes: weightKg / 1000,
+    densityLbYd3,
+    densityKgM3,
+    loadKey,
+    loadValue,
+    loads,
+    allowance,
+  };
+};
+
+/* ------------------------------------------------------------------ */
 /* Default examples printed on each page                              */
 /* ------------------------------------------------------------------ */
 
@@ -957,6 +1365,150 @@ export const publishedExamples = {
       "Mulch volume (net)": `${fmt(r.netVolume)} yd³`,
       "With 10% waste": `${fmt(r.orderVolume)} yd³`,
       "Bags (2 cu ft)": `${r.bags} bags`,
+    };
+  },
+  "grass-seed-calculator": () => {
+    const r = grassSeedEstimate(
+      "dims",
+      { length: 50, width: 30, rate: 6, bagSize: "50", waste: 10 },
+      "us",
+    );
+    return {
+      "Lawn area": `${fmt(r.areaFt2)} sq ft (${fmt(r.areaFt2 / 43560, 3)} acre)`,
+      "Seed rate used": `${fmt(r.rateDisplay)} lb per 1,000 sq ft`,
+      "Grass seed needed": `${fmt(r.seedLb)} lb`,
+      "50 lb bags": `${r.bags} bag${r.bags === 1 ? "" : "s"}`,
+      "Coverage per bag": `${fmt(r.coverageFt2, 0)} sq ft`,
+    };
+  },
+  "sod-calculator": () => {
+    const r = sodEstimate(
+      "rect",
+      {
+        length: 40,
+        width: 30,
+        rollSize: "10",
+        palletSize: "450",
+        waste: 5,
+        price: 0.45,
+        labor: 0,
+        delivery: 150,
+      },
+      "us",
+    );
+    return {
+      "Sod area": `${fmt(r.sodArea)} sq ft`,
+      "Rolls of sod": `${r.rolls}`,
+      "Pallets of sod": `${r.pallets}`,
+      "Material cost": `$${fmt(r.material)}`,
+      "Installed cost": `$${fmt(r.installed)}`,
+    };
+  },
+  "topsoil-calculator": () => {
+    const r = topsoilEstimate(
+      "dims",
+      {
+        length: 10,
+        width: 10,
+        depth: 6,
+        material: "screened",
+        compaction: 10,
+        bagSize: "40lb",
+        deliveredPrice: 0,
+      },
+      "us",
+    );
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      Depth: `${fmt(r.depthIn)} in`,
+      "Topsoil volume": `${fmt(r.orderYd3, 2)} cu yd`,
+      "Cubic feet": `${fmt(r.orderFt3, 0)} cu ft`,
+      "Bags (40 lb)": `${r.bags} bags`,
+    };
+  },
+  "sand-calculator": () => {
+    const r = sandEstimate(
+      "dims",
+      {
+        length: 20,
+        width: 10,
+        depth: 1,
+        sandType: "masonry",
+        waste: 5,
+        bagSize: "50lb",
+      },
+      "us",
+    );
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      Volume: `${fmt(r.netYd3, 2)} cu yd (${fmt(r.netFt3, 1)} cu ft)`,
+      Weight: `${fmt(r.weightLb, 0)} lb`,
+      "Weight in tons": `${fmt(r.tons, 2)} short tons`,
+      "50 lb bags": `${r.bags} bags`,
+    };
+  },
+  "pea-gravel-calculator": () => {
+    const r = peaGravelEstimate(
+      "dims",
+      {
+        length: 40,
+        width: 10,
+        depth: 2,
+        stoneSize: "5/8",
+        waste: 10,
+        bagSize: "0.5",
+      },
+      "us",
+    );
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      Volume: `${fmt(r.netYd3, 2)} cu yd (${fmt(r.netFt3, 1)} cu ft)`,
+      Weight: `${fmt(r.weightLb, 0)} lb`,
+      "Weight in tons": `${fmt(r.tons, 2)} short tons`,
+      "Coverage per ton": `${fmt(r.coverageFt2, 0)} sq ft at 2 in`,
+      "0.5 cu ft bags": `${r.bags} bags`,
+    };
+  },
+  "river-rock-calculator": () => {
+    const r = riverRockEstimate(
+      "dims",
+      {
+        length: 20,
+        width: 10,
+        depth: 3,
+        rockSize: "1.5",
+        waste: 10,
+        bagSize: "0.5",
+      },
+      "us",
+    );
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      Volume: `${fmt(r.netYd3, 2)} cu yd (${fmt(r.netFt3, 1)} cu ft)`,
+      Weight: `${fmt(r.tons, 2)} short tons (${fmt(r.weightLb, 0)} lb)`,
+      "0.5 cu ft bags": `${r.bags} bags`,
+      "Coverage per ton": `${fmt(r.coverageFt2, 0)} sq ft at 3 in`,
+    };
+  },
+  "fill-dirt-calculator": () => {
+    const r = fillDirtEstimate(
+      "dims",
+      {
+        length: 20,
+        width: 10,
+        depth: 6,
+        material: "fill",
+        compaction: 20,
+        loadSize: "10",
+      },
+      "us",
+    );
+    return {
+      Area: `${fmt(r.areaFt2)} sq ft`,
+      "Compacted volume": `${fmt(r.compactedYd3, 2)} cu yd`,
+      "Loose volume to order": `${fmt(r.looseYd3, 2)} cu yd (${fmt(r.looseFt3, 0)} cu ft)`,
+      Weight: `${fmt(r.tons, 2)} short tons`,
+      Truckloads: `${r.loads} load${r.loads === 1 ? "" : "s"} (${fmt(r.loadValue)} cu yd)`,
     };
   },
 
